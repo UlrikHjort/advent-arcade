@@ -157,6 +157,12 @@ package body Sound is
       S (Square, 1319.0, 1319.0, 0.08, 0.3, 0.25, False),
       S (Square, 1760.0, 1760.0, 0.2, 0.3, 0.25));
 
+   Hop_S : aliased constant Seg_List :=
+     (1 => S (Square, 520.0, 780.0, 0.05, 0.25, 0.25));
+   Splash_S : aliased constant Seg_List :=
+     (S (Noise, 2500.0, 600.0, 0.25, 0.5),
+      S (Triangle, 300.0, 120.0, 0.25, 0.35));
+
    Effect_Def : constant array (Effect) of Seg_Access :=
      (Jump => Jump_S'Access, Pickup => Pickup_S'Access,
       Stomp => Stomp_S'Access, Throw => Throw_S'Access,
@@ -171,7 +177,8 @@ package body Sound is
       Extra_Life => Extra_Life_S'Access, Menu => Menu_S'Access,
       Pause => Pause_S'Access, Deliver => Deliver_S'Access,
       Splat => Splat_S'Access, Locked => Locked_S'Access,
-      Door_Open => Door_Open_S'Access);
+      Door_Open => Door_Open_S'Access, Hop => Hop_S'Access,
+      Splash => Splash_S'Access);
 
    ---------------------------------------------------------------------
    --  Music: public domain carols written as "Note/sixteenths" strings
@@ -351,6 +358,24 @@ package body Sound is
          & "D4/4 C3/4 G3/4 C3/4 G3/4 G3/4 D4/4 G3/4 D4/4 D3/4 A4/4 D3/4 "
          & "A4/4 D3/4 A4/4 D3/4 A4/4 G3/4 D4/4 G3/4";
 
+   --  Crossing
+   Crossing_Mel : aliased constant String :=
+         "G4/4 G4/4 A4/2 G4/2 F#4/2 E4/2 D4/8 D4/4 E4/4 G4/4 G4/4 F#4/4 "
+         & "G4/4 G4/8 G4/8 G4/4 G4/4 A4/2 G4/2 F#4/2 E4/2 D4/8 D4/4 E4/4 "
+         & "G4/4 G4/4 F#4/4 G4/4 G4/8 G4/8 D5/2 C5/2 B4/2 C5/2 D5/2 B4/2 "
+         & "C5/2 B4/2 A4/2 B4/2 C5/2 A4/2 B4/2 A4/2 G4/2 A4/2 B4/2 G4/2 "
+         & "A4/2 G4/2 F#4/2 E4/2 D4/4 G4/4 A4/4 G4/2 F#4/2 G4/4 G4/12 R/4 "
+         & "D5/2 C5/2 B4/2 C5/2 D5/2 B4/2 C5/2 B4/2 A4/2 B4/2 C5/2 A4/2 "
+         & "B4/2 A4/2 G4/2 A4/2 B4/2 G4/2 A4/2 G4/2 F#4/2 E4/2 D4/4 G4/4 "
+         & "A4/4 G4/2 F#4/2 G4/4 G4/12 R/4";
+   Crossing_Bass : aliased constant String :=
+         "G3/4 D4/4 G3/4 D4/4 D3/4 A3/4 D3/4 A3/4 G3/4 D4/4 G3/4 D4/4 "
+         & "G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 D3/4 A3/4 D3/4 A3/4 "
+         & "G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 "
+         & "C3/4 G3/4 C3/4 G3/4 G3/4 D4/4 G3/4 D4/4 D3/4 A3/4 D3/4 A3/4 "
+         & "G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 G3/4 D4/4 C3/4 G3/4 C3/4 G3/4 "
+         & "G3/4 D4/4 G3/4 D4/4 D3/4 A3/4 D3/4 A3/4 G3/4 D4/4 G3/4 D4/4";
+
    Defs : constant array (Song_Tune) of Song_Def :=
      (Title => (Title_Mel'Access, Title_Bass'Access, 150.0, 0, False, True),
       Rooftop => (Rooftop_Mel'Access, Rooftop_Bass'Access, 140.0, 0, True, True),
@@ -361,6 +386,7 @@ package body Sound is
       Ice => (Ice_Mel'Access, Ice_Bass'Access, 150.0, 12, True, True),
       Drop => (Drop_Mel'Access, Drop_Bass'Access, 132.0, 12, True, True),
       Climb => (Climb_Mel'Access, Climb_Bass'Access, 132.0, 12, True, True),
+      Crossing => (Crossing_Mel'Access, Crossing_Bass'Access, 150.0, 12, True, True),
       Victory => (Victory_Mel'Access, Victory_Bass'Access, 116.0, 0, False, True),
       Game_Over => (Game_Over_Mel'Access, Game_Over_Bass'Access, 96.0, 12, False, False));
 

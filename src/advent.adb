@@ -12,15 +12,17 @@ package body Advent is
       L : Level_Num;
    end record;
 
-   --  Seven games over 24 days. Rooftop Run, Tree Climb and Sky Patrol
-   --  appear four times (levels 1-4); the others three times (levels 1, 3
-   --  and 4). Frostbite flees on days 7, 12 and 18 and is beaten on day 24.
+   --  Eight games over 24 days, each played three times and getting
+   --  harder (Tree Climb uses levels 1-3 for its three villains, the
+   --  others levels 1, 3 and 4). Frostbite flees on days 8 and 14 and is
+   --  beaten on Christmas Eve.
    Schedule : constant array (Day_Num) of Day_Info :=
-     ((Rooftop, 1), (Sleigh, 1),  (Drop, 1),    (Climb, 1),   (Maze, 1),
-      (Breaker, 1), (Sky, 1),     (Rooftop, 2), (Climb, 2),   (Breaker, 3),
-      (Sleigh, 3),  (Sky, 2),     (Drop, 3),    (Maze, 3),    (Rooftop, 3),
-      (Climb, 3),   (Breaker, 4), (Sky, 3),     (Sleigh, 4),  (Drop, 4),
-      (Rooftop, 4), (Climb, 4),   (Maze, 4),    (Sky, 4));
+     ((Rooftop, 1), (Sleigh, 1),   (Drop, 1),     (Climb, 1),
+      (Crossing, 1), (Maze, 1),    (Breaker, 1),  (Sky, 1),
+      (Crossing, 3), (Rooftop, 3), (Climb, 2),    (Maze, 3),
+      (Sleigh, 3),  (Sky, 3),      (Drop, 3),     (Breaker, 3),
+      (Rooftop, 4), (Climb, 3),    (Breaker, 4),  (Crossing, 4),
+      (Drop, 4),    (Sleigh, 4),   (Maze, 4),     (Sky, 4));
 
    function Genre_Of (D : Day_Num) return Genre is (Schedule (D).G);
    function Level_Of (D : Day_Num) return Level_Num is (Schedule (D).L);
@@ -35,6 +37,8 @@ package body Advent is
                   new String'("Gusty Village"), new String'("Starlight Delivery")),
       Climb   => (new String'("Tree Climb"), new String'("Tinsel Tower"),
                   new String'("Icicle Heights"), new String'("Star on Top")),
+      Crossing => (new String'("Elf Crossing"), new String'("Slippery Street"),
+                   new String'("Midnight Crossing"), new String'("Blizzard Crossing")),
       Maze    => (new String'("Cookie Maze"), new String'("Candy Cane Maze"),
                   new String'("Gingerbread Labyrinth"), new String'("Frost Palace")),
       Breaker => (new String'("Ice Breaker"), new String'("Frozen Lake"),
@@ -49,6 +53,7 @@ package body Advent is
      (case G is
          when Rooftop => "Rooftop Run", when Sleigh => "Sleigh Dash",
          when Drop => "Chimney Drop", when Climb => "Tree Climb",
+         when Crossing => "Elf Crossing",
          when Maze => "Cookie Maze", when Breaker => "Ice Breaker",
          when Sky => "Sky Patrol");
 

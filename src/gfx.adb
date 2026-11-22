@@ -683,6 +683,53 @@ package body Gfx is
       Circle (Cr, X, Y + 22.0 * S, 10.0 * S, Rgb (0.2, 0.1, 0.05));
    end Reindeer_Face;
 
+   --  A little elf, optionally carrying a present over its head.
+   procedure Elf (Cr : Ctx; X, Y, S : Float; Facing : Integer; Hop : Float;
+                  Carrying : Boolean) is
+      F    : constant Float := Float (Facing);
+      Lift : constant Float := Sin (Hop * 3.14159) * 8.0 * S;
+      Yy   : constant Float := Y - Lift;
+      Tunic : constant Color := Rgb (0.1, 0.55, 0.2);
+   begin
+      Ellipse (Cr, X, Y, 8.0 * S, 2.5 * S, Rgb (0.0, 0.0, 0.0, 0.25));
+      --  curly shoes and legs
+      Rect (Cr, X - 5.0 * S, Yy - 9.0 * S, 3.5 * S, 7.0 * S, Red);
+      Rect (Cr, X + 1.5 * S, Yy - 9.0 * S, 3.5 * S, 7.0 * S, White);
+      Ellipse (Cr, X - 4.0 * S + F * 2.0 * S, Yy - 1.5 * S, 4.5 * S, 2.0 * S, Brown);
+      Ellipse (Cr, X + 3.0 * S + F * 2.0 * S, Yy - 1.5 * S, 4.5 * S, 2.0 * S, Brown);
+      --  tunic with a belt
+      Triangle (Cr, X - 9.0 * S, Yy - 8.0 * S, X + 9.0 * S, Yy - 8.0 * S, X, Yy - 22.0 * S, Tunic);
+      Rect (Cr, X - 6.0 * S, Yy - 22.0 * S, 12.0 * S, 10.0 * S, Tunic);
+      Rect (Cr, X - 7.0 * S, Yy - 13.0 * S, 14.0 * S, 2.5 * S, Black);
+      Rect (Cr, X - 1.5 * S, Yy - 13.5 * S, 3.0 * S, 3.5 * S, Gold);
+      --  arms (up when carrying)
+      if Carrying then
+         Line (Cr, X - 6.0 * S, Yy - 20.0 * S, X - 7.0 * S, Yy - 33.0 * S, 2.5 * S, Tunic);
+         Line (Cr, X + 6.0 * S, Yy - 20.0 * S, X + 7.0 * S, Yy - 33.0 * S, 2.5 * S, Tunic);
+      else
+         Line (Cr, X - 6.0 * S, Yy - 20.0 * S, X - 9.0 * S, Yy - 12.0 * S, 2.5 * S, Tunic);
+         Line (Cr, X + 6.0 * S, Yy - 20.0 * S, X + 9.0 * S, Yy - 12.0 * S, 2.5 * S, Tunic);
+      end if;
+      --  head with pointy ears
+      Triangle (Cr, X - 6.0 * S, Yy - 27.0 * S, X - 11.0 * S, Yy - 30.0 * S,
+                X - 5.0 * S, Yy - 24.0 * S, Skin);
+      Triangle (Cr, X + 6.0 * S, Yy - 27.0 * S, X + 11.0 * S, Yy - 30.0 * S,
+                X + 5.0 * S, Yy - 24.0 * S, Skin);
+      Circle (Cr, X, Yy - 26.0 * S, 6.0 * S, Skin);
+      Circle (Cr, X - 2.0 * S + F, Yy - 27.0 * S, 1.0 * S, Black);
+      Circle (Cr, X + 2.0 * S + F, Yy - 27.0 * S, 1.0 * S, Black);
+      Circle (Cr, X - 3.5 * S, Yy - 24.5 * S, 1.3 * S, Rgb (1.0, 0.6, 0.6, 0.7));
+      Circle (Cr, X + 3.5 * S, Yy - 24.5 * S, 1.3 * S, Rgb (1.0, 0.6, 0.6, 0.7));
+      --  floppy hat with a bell
+      Triangle (Cr, X - 7.0 * S, Yy - 30.0 * S, X + 7.0 * S, Yy - 30.0 * S,
+                X - F * 9.0 * S, Yy - 42.0 * S, Red);
+      Rect (Cr, X - 7.5 * S, Yy - 32.0 * S, 15.0 * S, 3.0 * S, Green);
+      Circle (Cr, X - F * 9.0 * S, Yy - 42.0 * S, 2.2 * S, Gold);
+      if Carrying then
+         Present (Cr, X, Yy - 46.0 * S, 14.0 * S, Red, Gold);
+      end if;
+   end Elf;
+
    --  Grumble, a grumpy holly troll: round, leafy and green.
    procedure Grumble (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean) is
       Stomp : constant Float := (if Throwing then abs (Sin (T * 30.0)) * 3.0 * S else 0.0);

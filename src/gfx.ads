@@ -80,6 +80,9 @@ package Gfx is
    procedure Frostbite (Cr : Ctx; X, Y, S, T : Float; Hurt : Boolean);
    procedure Reindeer_Face (Cr : Ctx; X, Y, S : Float; Happy : Boolean);
    procedure Grumble (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean);
+   procedure Elf (Cr : Ctx; X, Y, S : Float; Facing : Integer; Hop : Float;
+                  Carrying : Boolean);
+   --  X, Y = between the feet, about 36 * S tall; Hop 0 .. 1 lifts the elf
    procedure Krampus (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean);
    --  X, Y = between the feet; about 62 * S pixels tall
    procedure Moon (Cr : Ctx; X, Y, R : Float);

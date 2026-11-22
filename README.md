@@ -8,33 +8,39 @@ from December 1st to 24th. Each door unlocks on its date and stays playable
 afterwards, so you can go back and beat your best score. On Christmas Eve you
 face Frostbite one last time.
 
-The 24 days rotate through seven games. Rooftop Run, Tree Climb and Sky
-Patrol appear four times (levels 1-4), the others three times (levels 1, 3
-and 4); every appearance has its own layout and theme (night, dusk,
+The 24 days rotate through eight games, each played three times and
+getting harder each time, with its own layouts and themes (night, dusk,
 blizzard, northern lights...):
 
-| Game         | Style              | Goal                                                  | Days            |
-|--------------|--------------------|-------------------------------------------------------|-----------------|
-| Rooftop Run  | Platformer         | Collect presents, reach the golden chimney            | 1, 8, 15, 21    |
-| Sleigh Dash  | Top-down racer     | Grab presents on a winding road before time runs out  | 2, 11, 19       |
-| Chimney Drop | Delivery / bomber  | Drop presents down chimneys (not the smoking ones!)   | 3, 13, 20       |
-| Tree Climb   | Climbing platformer| Climb the tree past Frostbite's snowballs, place the star | 4, 9, 16, 22 |
-| Cookie Maze  | Maze chase         | Eat every cookie; candy canes scare the frost sprites | 5, 14, 23       |
-| Ice Breaker  | Brick breaker      | Break the ice wall to free Comet the reindeer         | 6, 10, 17       |
-| Sky Patrol   | Vertical shooter   | Catch bells, then battle Frostbite                    | 7, 12, 18, 24   |
+| Game         | Style               | Goal                                                     | Days         |
+|--------------|---------------------|----------------------------------------------------------|--------------|
+| Rooftop Run  | Platformer          | Collect presents, reach the golden chimney               | 1, 10, 17    |
+| Sleigh Dash  | Top-down racer      | Grab presents on a winding road before time runs out     | 2, 13, 22    |
+| Chimney Drop | Delivery / bomber   | Drop presents down chimneys (not the smoking ones!)      | 3, 15, 21    |
+| Tree Climb   | Climbing platformer | Climb the tree past the snowballs, place the star        | 4, 11, 18    |
+| Elf Crossing | Road & river crossing | Hop an elf with presents over the road and icy river into Santa's sleigh | 5, 9, 20 |
+| Cookie Maze  | Maze chase          | Eat every cookie; candy canes scare the frost sprites    | 6, 12, 23    |
+| Ice Breaker  | Brick breaker       | Break the ice wall to free Comet the reindeer            | 7, 16, 19    |
+| Sky Patrol   | Vertical shooter    | Catch bells, then battle Frostbite                       | 8, 14, 24    |
 
 In **Tree Climb**, a villain sits at the top of a giant Christmas tree and
 rolls snowballs down its sloping branches - each with his own trick:
-**Frostbite** (days 4 and 22) rolls plain snowballs and, on the last day,
-fast ice balls; **Grumble** the grumpy holly troll (day 9) throws bouncing
-snowballs, so jumps must be timed; and **Krampus** from Alpine folklore
-(day 16) rolls big snowballs, often two at a time, that take the ladders
-much more often. They grow as they roll, sometimes
+**Frostbite** (day 4) rolls plain snowballs; **Grumble** the grumpy holly
+troll (day 11) throws bouncing snowballs, so jumps must be timed; and
+**Krampus** from Alpine folklore (day 18) rolls big snowballs, often two at
+a time, that take the ladders much more often. They grow as they roll, sometimes
 take a ladder down, and melt in the fireplace at the bottom. Jump over them
 (+100), collect the ornaments, grab a candy-cane hammer to smash snowballs
 for a while (no climbing or jumping meanwhile), and put the star on top of
 the tree. A bonus counter ticks down while you climb. Later days have more
-branches, faster snowballs, ice balls and falling icicles.
+branches and falling icicles.
+
+In **Elf Crossing**, an elf carries presents from the toy workshop across a
+busy snowy road (toy trucks, snowmobiles, goblin carts, snowplows and
+toboggans) and a half-frozen river, riding logs and ice floes, then hops
+into Santa's sleigh as it glides along the far bank - miss it and you fall
+in. Cracked floes sink for a moment, and each trip has a time limit.
+Candy canes on the median and sidewalk are worth grabbing.
 
 ### Players, difficulty and stars
 
@@ -107,7 +113,7 @@ install elsewhere.
 |-------------------------|----------------------------------------------|
 | Arrows / WASD           | Move / steer                                 |
 | Space (or Z / X)        | Jump, fire, launch                           |
-| Up / Down               | Jump (Rooftop), speed (Sleigh), climb ladders (Tree Climb) |
+| Up / Down               | Jump (Rooftop), speed (Sleigh), climb (Tree Climb), hop (Elf Crossing) |
 | Enter                   | Start / open the selected door               |
 | P                       | Pause                                        |
 | M                       | Sound on / off                               |
@@ -142,6 +148,7 @@ genre has its own 8-bit arrangement of a public domain carol:
 | Cookie Maze     | O Christmas Tree                       |
 | Ice Breaker     | Good King Wenceslas                    |
 | Tree Climb      | O Come, All Ye Faithful                |
+| Elf Crossing    | Ding Dong Merrily on High              |
 | Sky Patrol      | God Rest Ye Merry Gentlemen            |
 | Boss fight      | original minor-key boss theme          |
 | Victory         | Joy to the World                       |
@@ -173,7 +180,8 @@ src/
   stage_rooftop.*   platformer (levels generated from a fixed seed per day)
   stage_sleigh.*    racer
   stage_drop.*      chimney drop
-  stage_climb.*     tree climb (four branch/ladder layouts)
+  stage_climb.*     tree climb (branch/ladder layouts, three villains)
+  stage_crossing.*  elf crossing (road and river lanes, cracking floes)
   stage_maze.*      maze chase (four maze layouts)
   stage_ice.*       brick breaker (four brick layouts)
   stage_sky.*       shooter + Frostbite boss
