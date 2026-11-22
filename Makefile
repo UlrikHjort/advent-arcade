@@ -19,7 +19,7 @@ BUNDLE   = libgtkada libgnat- libgnarl-
 .PHONY: all install uninstall run dist reset clean
 
 all:
-	gprbuild -P xmas_arcade.gpr -j0
+	gprbuild -p -P xmas_arcade.gpr -j0
 
 install: all
 	install -d $(BINDIR) $(APPDIR) $(ICONDIR)
