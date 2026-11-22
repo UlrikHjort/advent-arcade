@@ -8,18 +8,28 @@ from December 1st to 24th. Each door unlocks on its date and stays playable
 afterwards, so you can go back and beat your best score. On Christmas Eve you
 face Frostbite one last time.
 
-The 24 days rotate through six genres, each in four increasingly hard
-variants with their own layouts and themes (night, dusk, blizzard, northern
-lights...):
+The 24 days rotate through seven games. Rooftop Run, Tree Climb and Sky
+Patrol appear four times (levels 1-4), the others three times (levels 1, 3
+and 4); every appearance has its own layout and theme (night, dusk,
+blizzard, northern lights...):
 
-| Genre        | Style             | Goal                                                   | Days           |
-|--------------|-------------------|--------------------------------------------------------|----------------|
-| Rooftop Run  | Platformer        | Collect presents, reach the golden chimney             | 1, 7, 13, 19   |
-| Sleigh Dash  | Top-down racer    | Grab presents on a winding road before time runs out   | 2, 8, 14, 20   |
-| Chimney Drop | Delivery / bomber | Drop presents down chimneys (not the smoking ones!)    | 3, 9, 15, 21   |
-| Cookie Maze  | Maze chase        | Eat every cookie; candy canes scare the frost sprites  | 4, 10, 16, 22  |
-| Ice Breaker  | Brick breaker     | Break the ice wall to free Comet the reindeer          | 5, 11, 17, 23  |
-| Sky Patrol   | Vertical shooter  | Catch bells, then battle Frostbite                     | 6, 12, 18, 24  |
+| Game         | Style              | Goal                                                  | Days            |
+|--------------|--------------------|-------------------------------------------------------|-----------------|
+| Rooftop Run  | Platformer         | Collect presents, reach the golden chimney            | 1, 8, 15, 21    |
+| Sleigh Dash  | Top-down racer     | Grab presents on a winding road before time runs out  | 2, 11, 19       |
+| Chimney Drop | Delivery / bomber  | Drop presents down chimneys (not the smoking ones!)   | 3, 13, 20       |
+| Tree Climb   | Climbing platformer| Climb the tree past Frostbite's snowballs, place the star | 4, 9, 16, 22 |
+| Cookie Maze  | Maze chase         | Eat every cookie; candy canes scare the frost sprites | 5, 14, 23       |
+| Ice Breaker  | Brick breaker      | Break the ice wall to free Comet the reindeer         | 6, 10, 17       |
+| Sky Patrol   | Vertical shooter   | Catch bells, then battle Frostbite                    | 7, 12, 18, 24   |
+
+In **Tree Climb**, Frostbite sits at the top of a giant Christmas tree and
+rolls snowballs down its sloping branches. They grow as they roll, sometimes
+take a ladder down, and melt in the fireplace at the bottom. Jump over them
+(+100), collect the ornaments, grab a candy-cane hammer to smash snowballs
+for a while (no climbing or jumping meanwhile), and put the star on top of
+the tree. A bonus counter ticks down while you climb. Later days have more
+branches, faster snowballs, ice balls and falling icicles.
 
 ### Players, difficulty and stars
 
@@ -92,7 +102,7 @@ install elsewhere.
 |-------------------------|----------------------------------------------|
 | Arrows / WASD           | Move / steer                                 |
 | Space (or Z / X)        | Jump, fire, launch                           |
-| Up                      | Jump (Rooftop), accelerate (Sleigh)          |
+| Up / Down               | Jump (Rooftop), speed (Sleigh), climb ladders (Tree Climb) |
 | Enter                   | Start / open the selected door               |
 | P                       | Pause                                        |
 | M                       | Sound on / off                               |
@@ -126,6 +136,7 @@ genre has its own 8-bit arrangement of a public domain carol:
 | Chimney Drop    | Hark! The Herald Angels Sing           |
 | Cookie Maze     | O Christmas Tree                       |
 | Ice Breaker     | Good King Wenceslas                    |
+| Tree Climb      | O Come, All Ye Faithful                |
 | Sky Patrol      | God Rest Ye Merry Gentlemen            |
 | Boss fight      | original minor-key boss theme          |
 | Victory         | Joy to the World                       |
@@ -157,6 +168,7 @@ src/
   stage_rooftop.*   platformer (levels generated from a fixed seed per day)
   stage_sleigh.*    racer
   stage_drop.*      chimney drop
+  stage_climb.*     tree climb (four branch/ladder layouts)
   stage_maze.*      maze chase (four maze layouts)
   stage_ice.*       brick breaker (four brick layouts)
   stage_sky.*       shooter + Frostbite boss

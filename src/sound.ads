@@ -10,7 +10,7 @@ package Sound is
       Door_Open);
 
    type Tune is
-     (Silence, Title, Rooftop, Sleigh, Sky, Boss, Maze, Ice, Drop, Victory,
+     (Silence, Title, Rooftop, Sleigh, Sky, Boss, Maze, Ice, Drop, Climb, Victory,
       Game_Over);
 
    procedure Init;       --  start the audio task (safe to call once)

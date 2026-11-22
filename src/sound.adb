@@ -334,6 +334,23 @@ package body Sound is
          & "C3/4 C4/4 C3/4 C4/4 G3/4 G4/4 G3/4 G4/4 D3/4 D4/4 D3/4 D4/4 "
          & "G3/4 G4/4 G3/4 G4/4";
 
+   --  Climb
+   Climb_Mel : aliased constant String :=
+         "G4/4 G4/8 D4/4 G4/4 A4/8 D4/8 B4/4 A4/4 B4/4 C5/4 B4/8 A4/4 "
+         & "G4/4 G4/8 F#4/4 E4/4 F#4/4 G4/4 A4/4 B4/4 F#4/8 E4/6 D4/2 "
+         & "D4/12 D5/4 D5/4 C5/4 B4/4 C5/4 B4/8 A4/4 B4/4 G4/4 A4/4 F#4/6 "
+         & "E4/2 D4/12 G4/4 G4/4 G4/4 F#4/4 G4/4 A4/8 G4/4 D4/4 B4/4 B4/4 "
+         & "A4/4 B4/4 C5/8 B4/4 A4/4 B4/4 C5/4 B4/4 A4/4 G4/8 F#4/4 G4/4 "
+         & "C5/8 B4/6 A4/2 G4/12";
+   Climb_Bass : aliased constant String :=
+         "R/4 G3/4 D4/4 G3/4 D4/4 D3/4 A4/4 D3/4 A4/4 G3/4 D4/4 G3/4 "
+         & "D4/4 D3/4 A4/4 D3/4 A4/4 G3/4 D4/4 G3/4 D4/4 D3/4 A4/4 D3/4 "
+         & "A4/4 D3/4 A4/4 D3/4 A4/4 D3/4 A4/4 D3/4 A4/4 G3/4 D4/4 G3/4 "
+         & "D4/4 D3/4 A4/4 D3/4 A4/4 D3/4 A4/4 D3/4 A4/4 D3/4 A4/4 D3/4 "
+         & "A4/4 G3/4 D4/4 G3/4 D4/4 D3/4 A4/4 D3/4 A4/4 G3/4 D4/4 G3/4 "
+         & "D4/4 C3/4 G3/4 C3/4 G3/4 G3/4 D4/4 G3/4 D4/4 D3/4 A4/4 D3/4 "
+         & "A4/4 D3/4 A4/4 D3/4 A4/4 G3/4 D4/4 G3/4";
+
    Defs : constant array (Song_Tune) of Song_Def :=
      (Title => (Title_Mel'Access, Title_Bass'Access, 150.0, 0, False, True),
       Rooftop => (Rooftop_Mel'Access, Rooftop_Bass'Access, 140.0, 0, True, True),
@@ -343,6 +360,7 @@ package body Sound is
       Maze => (Maze_Mel'Access, Maze_Bass'Access, 170.0, 0, True, True),
       Ice => (Ice_Mel'Access, Ice_Bass'Access, 150.0, 12, True, True),
       Drop => (Drop_Mel'Access, Drop_Bass'Access, 132.0, 12, True, True),
+      Climb => (Climb_Mel'Access, Climb_Bass'Access, 132.0, 12, True, True),
       Victory => (Victory_Mel'Access, Victory_Bass'Access, 116.0, 0, False, True),
       Game_Over => (Game_Over_Mel'Access, Game_Over_Bass'Access, 96.0, 12, False, False));
 

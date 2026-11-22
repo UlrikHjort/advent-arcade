@@ -12,38 +12,45 @@ package body Advent is
       L : Level_Num;
    end record;
 
-   --  Genres rotate so every day is different; day 24 is the final battle.
-   Order : constant array (0 .. 5) of Genre :=
-     (Rooftop, Sleigh, Drop, Maze, Breaker, Sky);
+   --  Seven games over 24 days. Rooftop Run, Tree Climb and Sky Patrol
+   --  appear four times (levels 1-4); the others three times (levels 1, 3
+   --  and 4). Frostbite flees on days 7, 12 and 18 and is beaten on day 24.
+   Schedule : constant array (Day_Num) of Day_Info :=
+     ((Rooftop, 1), (Sleigh, 1),  (Drop, 1),    (Climb, 1),   (Maze, 1),
+      (Breaker, 1), (Sky, 1),     (Rooftop, 2), (Climb, 2),   (Breaker, 3),
+      (Sleigh, 3),  (Sky, 2),     (Drop, 3),    (Maze, 3),    (Rooftop, 3),
+      (Climb, 3),   (Breaker, 4), (Sky, 3),     (Sleigh, 4),  (Drop, 4),
+      (Rooftop, 4), (Climb, 4),   (Maze, 4),    (Sky, 4));
 
-   function Info (D : Day_Num) return Day_Info is
-     ((Order ((D - 1) mod 6), (D - 1) / 6 + 1));
-
-   function Genre_Of (D : Day_Num) return Genre is (Info (D).G);
-   function Level_Of (D : Day_Num) return Level_Num is (Info (D).L);
+   function Genre_Of (D : Day_Num) return Genre is (Schedule (D).G);
+   function Level_Of (D : Day_Num) return Level_Num is (Schedule (D).L);
 
    type Str is access constant String;
-   Names : constant array (Day_Num) of Str :=
-     (new String'("Rooftop Run"),          new String'("Sleigh Dash"),
-      new String'("Chimney Drop"),         new String'("Cookie Maze"),
-      new String'("Ice Breaker"),          new String'("Sky Patrol"),
-      new String'("Twilight Rooftops"),    new String'("Sunset Sleigh Ride"),
-      new String'("Windy Chimneys"),       new String'("Candy Cane Maze"),
-      new String'("Frozen Lake"),          new String'("Storm Patrol"),
-      new String'("Blizzard Roofs"),       new String'("Midnight Run"),
-      new String'("Gusty Village"),        new String'("Gingerbread Labyrinth"),
-      new String'("Glacier Wall"),         new String'("Aurora Assault"),
-      new String'("Northern Lights"),      new String'("Whiteout Dash"),
-      new String'("Starlight Delivery"),   new String'("Frost Palace"),
-      new String'("Frostbite's Fortress"), new String'("Christmas Eve Showdown"));
+   Names : constant array (Genre, Level_Num) of Str :=
+     (Rooftop => (new String'("Rooftop Run"), new String'("Twilight Rooftops"),
+                  new String'("Blizzard Roofs"), new String'("Northern Lights")),
+      Sleigh  => (new String'("Sleigh Dash"), new String'("Sunset Sleigh Ride"),
+                  new String'("Midnight Run"), new String'("Whiteout Dash")),
+      Drop    => (new String'("Chimney Drop"), new String'("Windy Chimneys"),
+                  new String'("Gusty Village"), new String'("Starlight Delivery")),
+      Climb   => (new String'("Tree Climb"), new String'("Tinsel Tower"),
+                  new String'("Icicle Heights"), new String'("Star on Top")),
+      Maze    => (new String'("Cookie Maze"), new String'("Candy Cane Maze"),
+                  new String'("Gingerbread Labyrinth"), new String'("Frost Palace")),
+      Breaker => (new String'("Ice Breaker"), new String'("Frozen Lake"),
+                  new String'("Glacier Wall"), new String'("Frostbite's Fortress")),
+      Sky     => (new String'("Sky Patrol"), new String'("Storm Patrol"),
+                  new String'("Aurora Assault"), new String'("Christmas Eve Showdown")));
 
-   function Name_Of (D : Day_Num) return String is (Names (D).all);
+   function Name_Of (D : Day_Num) return String is
+     (Names (Schedule (D).G, Schedule (D).L).all);
 
    function Genre_Name (G : Genre) return String is
      (case G is
          when Rooftop => "Rooftop Run", when Sleigh => "Sleigh Dash",
-         when Drop => "Chimney Drop", when Maze => "Cookie Maze",
-         when Breaker => "Ice Breaker", when Sky => "Sky Patrol");
+         when Drop => "Chimney Drop", when Climb => "Tree Climb",
+         when Maze => "Cookie Maze", when Breaker => "Ice Breaker",
+         when Sky => "Sky Patrol");
 
    ---------------------------------------------------------------------
 
