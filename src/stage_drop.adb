@@ -51,6 +51,7 @@ package body Stage_Drop is
    Lvl        : Positive := 1;
    Goal       : Natural := 10;
    Got        : Natural := 0;
+   Misses     : Natural := 0;
    Cam        : Float := 0.0;   --  world x of the screen's left edge
    SX         : constant Float := 170.0;   --  sleigh screen x
    SY         : Float := 150.0;
@@ -111,15 +112,16 @@ package body Stage_Drop is
                exit;
             end if;
          end loop;
-         Next_Haz := Next_Haz + Rnd (420.0, 700.0) - 60.0 * Float (Lvl);
+         Next_Haz := Next_Haz + (Rnd (420.0, 700.0) - 60.0 * Float (Lvl)) / Speed_Factor;
       end loop;
    end Spawn_Hazards;
 
    procedure Start (Level : Positive) is
    begin
       Lvl := Positive'Min (Level, 4);
-      Goal := Goals (Lvl);
-      Timer := Times (Lvl);
+      Goal := Quota (Goals (Lvl));
+      Timer := Times (Lvl) * Time_Factor;
+      Misses := 0;
       for H of Houses loop
          H.Active := False;
       end loop;
@@ -165,6 +167,9 @@ package body Stage_Drop is
 
    function Goal_Text return String is
      ("Drop " & Img (Goal) & " presents down the chimneys - not the smoking ones!");
+
+   function Perfect return Boolean is (Misses <= 2);
+   function Perfect_Text return String is ("Miss no more than 2 presents");
 
    procedure Crash is
    begin
@@ -251,10 +256,12 @@ package body Stage_Drop is
                   then
                      Hit := True;
                      if H.Smoking then
+                        Misses := Misses + 1;
                         Effects.Burst (G.X, G.Y, Orange, 20);
                         Effects.Popup (G.X, G.Y - 20.0, "TOO HOT!", Orange);
                         Sound.Play (Sound.Splat);
                      elsif H.Delivered then
+                        Misses := Misses + 1;
                         Effects.Popup (G.X, G.Y - 20.0, "ALREADY GOT ONE", White);
                         Sound.Play (Sound.Splat);
                      else
@@ -275,6 +282,7 @@ package body Stage_Drop is
                   then
                      --  hit the chimney side or the roof: a missed delivery
                      Hit := True;
+                     Misses := Misses + 1;
                      Effects.Burst (G.X, G.Y, Box_Colors (G.Col), 10, 100.0);
                      Sound.Play (Sound.Splat);
                   end if;
@@ -282,6 +290,7 @@ package body Stage_Drop is
             end loop;
             if not Hit and then G.Y >= Ground_Y then
                Hit := True;
+               Misses := Misses + 1;
                Effects.Burst (G.X, Ground_Y, Snow, 12, 100.0);
                Sound.Play (Sound.Splat);
             end if;
@@ -438,7 +447,7 @@ package body Stage_Drop is
       end loop;
 
       --  aiming guide on the early days: where a present would land
-      if Lvl <= 2 and then Stat = Running then
+      if (Lvl <= 2 or else Difficulty = Easy) and then Stat = Running then
          declare
             Gx : Float := Cam + SX - 8.0;
             Gy : Float := SY + 6.0;

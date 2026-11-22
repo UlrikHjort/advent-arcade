@@ -6,7 +6,12 @@ with Gtk.Main;
 with Gtk.Widget;       use Gtk.Widget;
 with Gtk.Window;       use Gtk.Window;
 with Gtk.Drawing_Area; use Gtk.Drawing_Area;
+with Gdk.Pixbuf;       use Gdk.Pixbuf;
+with Gdk.Types.Keysyms;
 with Cairo;            use Cairo;
+with Cairo.Image_Surface;
+with Cairo.Png;
+with Gfx;
 with Game;
 with Input;
 with Sound;
@@ -22,6 +27,7 @@ package body App is
    Last    : Time;
    Acc     : Float := 0.0;
    Closing : Boolean := False;
+   Is_Full : Boolean := False;
 
    function On_Draw
      (Self : access Gtk_Widget_Record'Class; Cr : Cairo_Context) return Boolean
@@ -45,7 +51,17 @@ package body App is
      (Self : access Gtk_Widget_Record'Class; Event : Gdk_Event_Key) return Boolean
    is
       pragma Unreferenced (Self);
+      use type Gdk.Types.Gdk_Key_Type;
    begin
+      if Event.Keyval = Gdk.Types.Keysyms.GDK_F11 then
+         if Is_Full then
+            Win.Unfullscreen;
+         else
+            Win.Fullscreen;
+         end if;
+         Is_Full := not Is_Full;
+         return True;
+      end if;
       Input.Press (Event.Keyval);
       return True;
    end On_Key_Press;
@@ -87,6 +103,7 @@ package body App is
          Acc := 0.1;
       end if;
       while Acc >= Step loop
+         Input.Poll;
          Game.Update (Step);
          Input.End_Frame;
          Acc := Acc - Step;
@@ -99,9 +116,30 @@ package body App is
       return True;
    end Tick;
 
+   function Icon_Surface (Size : Integer) return Cairo_Surface is
+      Surf : constant Cairo_Surface :=
+        Cairo.Image_Surface.Create (Cairo.Image_Surface.Cairo_Format_ARGB32,
+                                    Gint (Size), Gint (Size));
+      Cr   : constant Cairo_Context := Create (Surf);
+   begin
+      Gfx.App_Icon (Cr, Float (Size));
+      Destroy (Cr);
+      return Surf;
+   end Icon_Surface;
+
+   procedure Write_Icon (Path : String) is
+      Surf : constant Cairo_Surface := Icon_Surface (256);
+      St   : constant Cairo_Status := Cairo.Png.Write_To_Png (Surf, Path);
+      pragma Unreferenced (St);
+   begin
+      Surface_Destroy (Surf);
+   end Write_Icon;
+
    procedure Run is
-      Id : G_Source_Id;
+      Id   : G_Source_Id;
       pragma Unreferenced (Id);
+      Surf : Cairo_Surface;
+      Icon : Gdk_Pixbuf;
    begin
       Gtk.Main.Init;
       Gtk_New (Win);
@@ -114,7 +152,12 @@ package body App is
       Win.On_Key_Release_Event (On_Key_Release'Access);
       Win.On_Focus_Out_Event (On_Focus_Out'Access);
       Win.On_Destroy (On_Destroy'Access);
+      Surf := Icon_Surface (128);
+      Icon := Get_From_Surface (Surf, 0, 0, 128, 128);
+      Win.Set_Icon (Icon);
+      Surface_Destroy (Surf);
       Win.Show_All;
+      Input.Start_Gamepad;
 
       Sound.Init;
       Game.Init;
@@ -123,6 +166,7 @@ package body App is
       Gtk.Main.Main;
       Game.Shutdown;
       Sound.Shutdown;
+      Input.Stop_Gamepad;
    end Run;
 
 end App;

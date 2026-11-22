@@ -10,6 +10,7 @@ with Sound;
 package body Stage_Sleigh is
 
    Goal       : Natural := 15;
+   Time_Max   : Float := 80.0;
    Lvl        : Positive := 1;
    Max_Time   : constant array (1 .. 4) of Float := (75.0, 80.0, 85.0, 90.0);
    Goals      : constant array (1 .. 4) of Natural := (12, 15, 18, 20);
@@ -80,7 +81,7 @@ package body Stage_Sleigh is
             when others => K := Ice_Patch;
          end case;
          Spawn (K, Next_Obst, C + Rnd (-1.0, 1.0) * (H - 35.0));
-         Gap := Obst_Gap (Lvl) - Float (Got) * 6.0;
+         Gap := (Obst_Gap (Lvl) - Float (Got) * 6.0) / Speed_Factor;
          Next_Obst := Next_Obst + Gap + Rnd * 160.0;
       end loop;
       while Next_Gift < D + 760.0 loop
@@ -103,14 +104,15 @@ package body Stage_Sleigh is
    procedure Start (Level : Positive) is
    begin
       Lvl := Positive'Min (Level, 4);
-      Goal := Goals (Lvl);
+      Goal := Quota (Goals (Lvl));
+      Time_Max := Max_Time (Lvl) * Time_Factor;
       for O of Objs loop
          O.Active := False;
       end loop;
       D := 0.0;
       T := 0.0;
       Got := 0;
-      Timer := Max_Time (Lvl);
+      Timer := Time_Max;
       Next_Tree := 0.0;
       Next_Obst := 500.0;
       Next_Gift := 300.0;
@@ -142,8 +144,12 @@ package body Stage_Sleigh is
       & Img (Integer (Float'Ceiling (Float'Max (0.0, Timer)))));
 
    function Goal_Text return String is
-     ("Grab " & Img (Goal) & " presents in " & Img (Integer (Max_Time (Lvl)))
+     ("Grab " & Img (Goal) & " presents in " & Img (Integer (Time_Max))
       & " seconds - mind the trees!");
+
+   function Perfect return Boolean is (Timer >= 0.3 * Time_Max);
+   function Perfect_Text return String is
+     ("Finish with " & Img (Integer (0.3 * Time_Max)) & " seconds to spare");
 
    procedure Crash is
    begin

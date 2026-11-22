@@ -45,6 +45,7 @@ package body Stage_Sky is
    Boss_On, Boss_Dead : Boolean := False;
    Boss_X, Boss_Y, Boss_T, Boss_Flash, Boss_Shot_T, Boss_Dead_T, Spiral : Float := 0.0;
    Boss_HP : Integer := 0;
+   Boss_Time : Float := 0.0;   --  seconds the fight took (for the third star)
 
    function Radius (K : Enemy_Kind) return Float is
      (case K is when Drone => 16.0, when Mine => 18.0, when Swooper => 15.0);
@@ -111,8 +112,10 @@ package body Stage_Sky is
    procedure Start (Level : Positive) is
    begin
       Lvl := Positive'Min (Level, 4);
-      Bell_Goal := Bell_Goals (Lvl);
-      Boss_Max := Boss_HPs (Lvl);
+      Bell_Goal := Quota (Bell_Goals (Lvl));
+      Boss_Max := Integer (Float (Boss_HPs (Lvl))
+        * (case Difficulty is when Easy => 0.7, when Normal => 1.0, when Hard => 1.2));
+      Boss_Time := 0.0;
       for B of PB loop
          B.Active := False;
       end loop;
@@ -163,6 +166,9 @@ package body Stage_Sky is
      (if Lvl = 4
       then "Christmas Eve! Catch " & Img (Bell_Goal) & " bells and defeat Frostbite for good!"
       else "Catch " & Img (Bell_Goal) & " golden bells, then drive Frostbite away!");
+
+   function Perfect return Boolean is (Boss_Dead and then Boss_Time <= 45.0);
+   function Perfect_Text return String is ("Defeat Frostbite within 45 seconds");
 
    procedure Die is
    begin
@@ -241,7 +247,7 @@ package body Stage_Sky is
       end if;
       Boss_X := 400.0 + 250.0 * Sin (Boss_T * 0.6);
       Rate := (0.6 + 0.4 * Float (Boss_HP) / Float (Boss_Max))
-        * (1.15 - 0.1 * Float (Lvl));
+        * (1.15 - 0.1 * Float (Lvl)) / Speed_Factor;
       Boss_Shot_T := Boss_Shot_T - Dt;
       if Boss_Shot_T <= 0.0 then
          Pattern := Natural (Float'Floor (Boss_T / 4.0)) mod 3;
@@ -328,7 +334,8 @@ package body Stage_Sky is
          Wave_T := Wave_T - Dt;
          if Wave_T <= 0.0 then
             Spawn_Wave;
-            Wave_T := Float'Max (0.8, 2.5 - 0.15 * Float (Lvl) - Float (Bells) * 0.07) + Rnd;
+            Wave_T := (Float'Max (0.8, 2.5 - 0.15 * Float (Lvl) - Float (Bells) * 0.07) + Rnd)
+              / Speed_Factor;
          end if;
       end if;
 
@@ -361,6 +368,7 @@ package body Stage_Sky is
                   Effects.Burst (B.X, B.Y, White, 3, 100.0, 0.0);
                   if Boss_HP <= 0 then
                      Boss_Dead := True;
+                     Boss_Time := Boss_T;
                      Sound.Play (Sound.Big_Explode);
                      Sound.Music (Sound.Silence);
                      Boss_Dead_T := 0.0;

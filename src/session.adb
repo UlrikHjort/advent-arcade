@@ -9,7 +9,8 @@ package body Session is
    procedure Reset is
    begin
       Score := 0;
-      Lives := 3;
+      Lives := Start_Lives;
+      Lives_Lost := 0;
       Next_Extra := Extra_Every;
    end Reset;
 

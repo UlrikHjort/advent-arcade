@@ -120,6 +120,7 @@ package body Stage_Maze is
    Ghosts       : array (1 .. 4) of Ghost;
    Fright_T     : Float := 0.0;
    Chain        : Natural := 0;
+   Sprites_Eaten : Natural := 0;
    Left_Count   : Natural := 0;
    Ready_T      : Float := 0.0;
    Cycle_T      : Float := 0.0;
@@ -191,6 +192,7 @@ package body Stage_Maze is
       Map (10, 12) := ' ';
       Left_Count := Left_Count - 1;
       Reset_Actors;
+      Sprites_Eaten := 0;
       T := 0.0;
       Stat := Running;
    end Start;
@@ -204,6 +206,9 @@ package body Stage_Maze is
    function Status return Stage_Status is (Stat);
 
    function Progress return String is ("Cookies left " & Img (Left_Count));
+
+   function Perfect return Boolean is (Sprites_Eaten >= 4);
+   function Perfect_Text return String is ("Catch 4 frost sprites");
 
    function Goal_Text return String is
      ("Eat all " & Img (Left_Count) & " cookies! Candy canes let you chase the frost sprites.");
@@ -221,7 +226,7 @@ package body Stage_Maze is
          Left_Count := Left_Count - 1;
          Add_Score (50);
          Sound.Play (Sound.Power);
-         Fright_T := Fright_Time (Lvl);
+         Fright_T := Fright_Time (Lvl) * Time_Factor;
          Chain := 0;
          Effects.Burst (Pix_X (Player), Pix_Y (Player), Red, 20);
          for G of Ghosts loop
@@ -373,7 +378,7 @@ package body Stage_Maze is
             end if;
             return;
          when Leaving => Speed := 4.0;
-         when Chase   => Speed := Chase_Speed (Lvl);
+         when Chase   => Speed := Chase_Speed (Lvl) * Speed_Factor;
          when Scared  => Speed := 3.3;
          when Eaten   => Speed := 11.0;
       end case;
@@ -449,6 +454,7 @@ package body Stage_Maze is
          then
             if G.Mode = Scared then
                G.Mode := Eaten;
+               Sprites_Eaten := Sprites_Eaten + 1;
                Sound.Play (Sound.Eat_Sprite);
                Chain := Chain + 1;
                Add_Score (100 * 2 ** Natural'Min (Chain, 4));

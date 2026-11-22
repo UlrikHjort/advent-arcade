@@ -1,3 +1,4 @@
+with Ada.Calendar;
 with Ada.Numerics.Elementary_Functions; use Ada.Numerics.Elementary_Functions;
 with Gfx;     use Gfx;
 with Input;   use Input;
@@ -15,8 +16,8 @@ with Sound;
 
 package body Game is
 
-   type Phase_T is (Title, Options, Story, Calendar, Intro, Playing, Paused,
-                    Dying, Clear, Game_Over, Victory);
+   type Phase_T is (Title, Profiles, Options, Story, Calendar, Trophies,
+                    Intro, Playing, Paused, Dying, Clear, Game_Over, Victory);
 
    Phase      : Phase_T := Title;
    Day        : Day_Num := 1;
@@ -26,8 +27,30 @@ package body Game is
    Msg_T      : Float := 0.0;
    Story_Seen : Boolean := False;
    Want_Pause : Boolean := False;   --  pause requested during a death
-   Opt_Row    : Natural := 0;       --  0 music, 1 sound effects
-   Opt_Dirty  : Boolean := False;   --  settings changed, save on leaving
+
+   --  options screen
+   Opt_Row    : Natural := 0;       --  0 music, 1 sound effects, 2 difficulty
+   Opt_Dirty  : Boolean := False;   --  volume changed, save on leaving
+   Opt_Back   : Phase_T := Title;   --  where the options screen returns to
+
+   --  player profile screen
+   Prof_Row    : Positive := 1;
+   Entering    : Boolean := False;  --  typing a new name
+   Name_Buf    : String (1 .. 4 * Max_Name);
+   Name_Len    : Natural := 0;
+   Del_Confirm : Natural := 0;      --  row waiting for a second DEL press
+
+   --  result of the last cleared day
+   Earned      : Star_Count := 0;
+   Earn_Lives  : Boolean := False;
+   Earn_Perf   : Boolean := False;
+   Stars_Shown : Natural := 0;
+
+   --  debug overlay (--debug)
+   Show_Debug  : Boolean := False;
+   Fps         : Float := 0.0;
+   Fps_Frames  : Natural := 0;
+   Fps_Since   : Ada.Calendar.Time := Ada.Calendar.Clock;
 
    --  Calendar layout: doors in a 6 x 4 grid, numbers scattered like a
    --  real advent calendar.
@@ -69,14 +92,117 @@ package body Game is
                   new String'("SPACE drop   UP/DOWN altitude   LEFT/RIGHT speed")),
       Maze    => (new String'("Frost sprites haunt the gingerbread workshop."),
                   new String'("ARROWS/WASD move")),
-      Breaker     => (new String'("Comet the reindeer is frozen inside an ice wall."),
+      Breaker => (new String'("Comet the reindeer is frozen inside an ice wall."),
                   new String'("LEFT/RIGHT move   SPACE launch the snowball")),
       Sky     => (new String'("Frostbite's goblin drones fill the night sky."),
                   new String'("ARROWS move   hold SPACE to fire candy canes")));
 
+   --  A joke (or greeting) behind every door, shown when the day is cleared.
+   Jokes : constant array (Day_Num) of Lines2 :=
+     ((new String'("What do snowmen eat for lunch?"), new String'("Iceberg-ers!")),
+      (new String'("Why is Santa so good at karate?"), new String'("He has a black belt!")),
+      (new String'("What do you call an elf who sings?"), new String'("A wrapper!")),
+      (new String'("How do sheep say Merry Christmas?"), new String'("Fleece Navidad!")),
+      (new String'("What does a snowman like to drink?"), new String'("Iced tea!")),
+      (new String'("What do reindeer hang on their trees?"), new String'("Horn-aments!")),
+      (new String'("Where do snowmen keep their money?"), new String'("In a snowbank!")),
+      (new String'("What did one snowman say to the other?"),
+       new String'("Can you smell carrots?")),
+      (new String'("Why was the Christmas tree bad at knitting?"),
+       new String'("It kept dropping its needles!")),
+      (new String'("What do you get if you cross a snowman and a vampire?"),
+       new String'("Frostbite!")),
+      (new String'("What is every elf's favourite music?"), new String'("Wrap music!")),
+      (new String'("Why does Santa go down the chimney?"),
+       new String'("Because it soots him!")),
+      (new String'("What did the gingerbread man put on his bed?"),
+       new String'("A cookie sheet!")),
+      (new String'("What falls at Christmas but never gets hurt?"), new String'("Snow!")),
+      (new String'("How does a snowman get around?"), new String'("By riding an icicle!")),
+      (new String'("What do you call a cat on the beach at Christmas?"),
+       new String'("Sandy Claws!")),
+      (new String'("What do elves learn at school?"), new String'("The elf-abet!")),
+      (new String'("What do you call a snowman in July?"), new String'("A puddle!")),
+      (new String'("What does Santa do in his garden?"), new String'("Hoe, hoe, hoe!")),
+      (new String'("What do you call a reindeer with no eyes?"),
+       new String'("No eye-deer!")),
+      (new String'("Who delivers presents to cats?"), new String'("Santa Paws!")),
+      (new String'("What is a snowman's favourite breakfast?"), new String'("Snowflakes!")),
+      (new String'("What do you call a penguin in the desert?"), new String'("Lost!")),
+      (new String'("Merry Christmas from Santa and all the elves!"),
+       new String'("Thank you for saving Christmas!")));
+
    Genre_Tune : constant array (Genre) of Sound.Tune :=
      (Rooftop => Sound.Rooftop, Sleigh => Sound.Sleigh, Drop => Sound.Drop,
       Maze => Sound.Maze, Breaker => Sound.Ice, Sky => Sound.Sky);
+
+   Diff_Names : constant array (Difficulty_T) of Str :=
+     (new String'("EASY"), new String'("NORMAL"), new String'("HARD"));
+
+   ---------------------------------------------------------------------
+   --  Badges for the trophy shelf
+   ---------------------------------------------------------------------
+
+   type Badge is (First_Door, First_Week, Halfway, Star_Collector,
+                  Frostbite_Fled, Christmas_Saved, All_Doors, Perfectionist,
+                  Champ_Rooftop, Champ_Sleigh, Champ_Drop, Champ_Maze,
+                  Champ_Breaker, Champ_Sky);
+
+   function Genre_Champion (Gn : Genre) return Boolean is
+   begin
+      for D in Day_Num loop
+         if Genre_Of (D) = Gn and then Stars (D) < 3 then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Genre_Champion;
+
+   function Has (B : Badge) return Boolean is
+     (case B is
+         when First_Door      => Done_Count >= 1,
+         when First_Week      => (for all D in 1 .. 7 => Done (D)),
+         when Halfway         => Done_Count >= 12,
+         when Star_Collector  => Star_Total >= 36,
+         when Frostbite_Fled  => Done (6) and then Done (12) and then Done (18),
+         when Christmas_Saved => Done (24),
+         when All_Doors       => Done_Count = 24,
+         when Perfectionist   => Star_Total = 72,
+         when Champ_Rooftop   => Genre_Champion (Rooftop),
+         when Champ_Sleigh    => Genre_Champion (Sleigh),
+         when Champ_Drop      => Genre_Champion (Drop),
+         when Champ_Maze      => Genre_Champion (Maze),
+         when Champ_Breaker   => Genre_Champion (Breaker),
+         when Champ_Sky       => Genre_Champion (Sky));
+
+   function Badge_Title (B : Badge) return String is
+     (case B is
+         when First_Door      => "First Door",
+         when First_Week      => "First Week",
+         when Halfway         => "Halfway There",
+         when Star_Collector  => "Star Collector",
+         when Frostbite_Fled  => "Frostbite Fled",
+         when Christmas_Saved => "Christmas Saved",
+         when All_Doors       => "Every Door",
+         when Perfectionist   => "Perfectionist",
+         when Champ_Rooftop   => "Rooftop Champion",
+         when Champ_Sleigh    => "Sleigh Champion",
+         when Champ_Drop      => "Delivery Champion",
+         when Champ_Maze      => "Maze Champion",
+         when Champ_Breaker   => "Ice Champion",
+         when Champ_Sky       => "Sky Champion");
+
+   function Badge_Text (B : Badge) return String is
+     (case B is
+         when First_Door      => "Complete any door",
+         when First_Week      => "Complete days 1 to 7",
+         when Halfway         => "Complete 12 doors",
+         when Star_Collector  => "Earn 36 stars",
+         when Frostbite_Fled  => "Chase Frostbite off 3 times",
+         when Christmas_Saved => "Win the Christmas Eve showdown",
+         when All_Doors       => "Complete all 24 doors",
+         when Perfectionist   => "Earn all 72 stars",
+         when others          => "3 stars on every day of the genre");
 
    ---------------------------------------------------------------------
    --  Stage dispatch
@@ -92,7 +218,7 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Start (L);
          when Drop    => Stage_Drop.Start (L);
          when Maze    => Stage_Maze.Start (L);
-         when Breaker     => Stage_Ice.Start (L);
+         when Breaker => Stage_Ice.Start (L);
          when Sky     => Stage_Sky.Start (L);
       end case;
    end S_Start;
@@ -104,7 +230,7 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Respawn;
          when Drop    => Stage_Drop.Respawn;
          when Maze    => Stage_Maze.Respawn;
-         when Breaker     => Stage_Ice.Respawn;
+         when Breaker => Stage_Ice.Respawn;
          when Sky     => Stage_Sky.Respawn;
       end case;
    end S_Respawn;
@@ -116,7 +242,7 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Update (Dt);
          when Drop    => Stage_Drop.Update (Dt);
          when Maze    => Stage_Maze.Update (Dt);
-         when Breaker     => Stage_Ice.Update (Dt);
+         when Breaker => Stage_Ice.Update (Dt);
          when Sky     => Stage_Sky.Update (Dt);
       end case;
    end S_Update;
@@ -128,7 +254,7 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Draw (Cr);
          when Drop    => Stage_Drop.Draw (Cr);
          when Maze    => Stage_Maze.Draw (Cr);
-         when Breaker     => Stage_Ice.Draw (Cr);
+         when Breaker => Stage_Ice.Draw (Cr);
          when Sky     => Stage_Sky.Draw (Cr);
       end case;
    end S_Draw;
@@ -139,7 +265,7 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Status,
          when Drop    => Stage_Drop.Status,
          when Maze    => Stage_Maze.Status,
-         when Breaker     => Stage_Ice.Status,
+         when Breaker => Stage_Ice.Status,
          when Sky     => Stage_Sky.Status);
 
    function S_Progress return String is
@@ -148,7 +274,7 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Progress,
          when Drop    => Stage_Drop.Progress,
          when Maze    => Stage_Maze.Progress,
-         when Breaker     => Stage_Ice.Progress,
+         when Breaker => Stage_Ice.Progress,
          when Sky     => Stage_Sky.Progress);
 
    function S_Goal return String is
@@ -157,9 +283,29 @@ package body Game is
          when Sleigh  => Stage_Sleigh.Goal_Text,
          when Drop    => Stage_Drop.Goal_Text,
          when Maze    => Stage_Maze.Goal_Text,
-         when Breaker     => Stage_Ice.Goal_Text,
+         when Breaker => Stage_Ice.Goal_Text,
          when Sky     => Stage_Sky.Goal_Text);
 
+   function S_Perfect return Boolean is
+     (case G is
+         when Rooftop => Stage_Rooftop.Perfect,
+         when Sleigh  => Stage_Sleigh.Perfect,
+         when Drop    => Stage_Drop.Perfect,
+         when Maze    => Stage_Maze.Perfect,
+         when Breaker => Stage_Ice.Perfect,
+         when Sky     => Stage_Sky.Perfect);
+
+   function S_Perfect_Text return String is
+     (case G is
+         when Rooftop => Stage_Rooftop.Perfect_Text,
+         when Sleigh  => Stage_Sleigh.Perfect_Text,
+         when Drop    => Stage_Drop.Perfect_Text,
+         when Maze    => Stage_Maze.Perfect_Text,
+         when Breaker => Stage_Ice.Perfect_Text,
+         when Sky     => Stage_Sky.Perfect_Text);
+
+   ---------------------------------------------------------------------
+   --  Flow helpers
    ---------------------------------------------------------------------
 
    procedure To_Calendar is
@@ -181,6 +327,28 @@ package body Game is
       Phase := Intro;
       Timer := 0.0;
    end Begin_Day;
+
+   procedure Profile_Chosen is
+   begin
+      Del_Confirm := 0;
+      if not Story_Seen and then Done_Count = 0 then
+         Phase := Story;
+         Timer := 0.0;
+      else
+         To_Calendar;
+      end if;
+   end Profile_Chosen;
+
+   procedure Open_Profiles is
+   begin
+      Phase := Profiles;
+      Timer := 0.0;
+      Del_Confirm := 0;
+      Entering := Profile_Count = 0;
+      Name_Len := 0;
+      Prof_Row := (if Current > 0 then Current else 1);
+      Sound.Music (Sound.Title);
+   end Open_Profiles;
 
    procedure Init is
    begin
@@ -205,13 +373,24 @@ package body Game is
    function Go return Boolean is
      (Pressed (K_Start) or else Pressed (K_Action));
 
-   --  Up/Down picks music or sound effects, Left/Right changes the level.
-   procedure Update_Volume is
+   ---------------------------------------------------------------------
+   --  Options (volume + difficulty)
+   ---------------------------------------------------------------------
+
+   --  Up/Down picks a row, Left/Right changes it. Rows = 2 on the pause
+   --  screen (no changing difficulty mid-game) and 3 on the options screen.
+   procedure Update_Options (Rows : Positive) is
       use Sound;
       Step : Integer := 0;
    begin
-      if Pressed (K_Up) or else Pressed (K_Down) then
-         Opt_Row := 1 - Opt_Row;
+      if Opt_Row >= Rows then
+         Opt_Row := 0;
+      end if;
+      if Pressed (K_Up) then
+         Opt_Row := (Opt_Row + Rows - 1) mod Rows;
+         Sound.Play (Sound.Bounce);
+      elsif Pressed (K_Down) then
+         Opt_Row := (Opt_Row + 1) mod Rows;
          Sound.Play (Sound.Bounce);
       end if;
       if Pressed (K_Left) then
@@ -220,15 +399,22 @@ package body Game is
          Step := 1;
       end if;
       if Step /= 0 then
-         if Opt_Row = 0 then
-            Set_Music_Volume (Integer'Max (0, Integer'Min (10, Music_Volume + Step)));
-         else
-            Set_Effects_Volume (Integer'Max (0, Integer'Min (10, Effects_Volume + Step)));
-            Sound.Play (Sound.Pickup);   --  let the player hear the new level
-         end if;
-         Opt_Dirty := True;
+         case Opt_Row is
+            when 0 =>
+               Set_Music_Volume (Integer'Max (0, Integer'Min (10, Music_Volume + Step)));
+               Opt_Dirty := True;
+            when 1 =>
+               Set_Effects_Volume (Integer'Max (0, Integer'Min (10, Effects_Volume + Step)));
+               Sound.Play (Sound.Pickup);   --  let the player hear the new level
+               Opt_Dirty := True;
+            when others =>
+               Advent.Set_Difficulty
+                 (Difficulty_T'Val
+                    (Integer'Max (0, Integer'Min (2, Difficulty_T'Pos (Difficulty) + Step))));
+               Sound.Play (Sound.Menu);
+         end case;
       end if;
-   end Update_Volume;
+   end Update_Options;
 
    procedure Save_Options is
    begin
@@ -237,6 +423,113 @@ package body Game is
          Opt_Dirty := False;
       end if;
    end Save_Options;
+
+   procedure Open_Options (Back : Phase_T) is
+   begin
+      Opt_Back := Back;
+      Opt_Row := 0;
+      Phase := Options;
+      Sound.Play (Sound.Menu);
+   end Open_Options;
+
+   ---------------------------------------------------------------------
+   --  Profiles screen
+   ---------------------------------------------------------------------
+
+   function Char_Count (S : String) return Natural is
+      N : Natural := 0;
+   begin
+      for C of S loop
+         if Character'Pos (C) / 64 /= 2 then   --  not a UTF-8 continuation byte
+            N := N + 1;
+         end if;
+      end loop;
+      return N;
+   end Char_Count;
+
+   procedure Update_Name_Entry is
+      T : constant String := Typed;
+   begin
+      for C of T loop
+         if Name_Len < Name_Buf'Last
+           and then (Char_Count (Name_Buf (1 .. Name_Len)) < Max_Name
+                     or else Character'Pos (C) / 64 = 2)
+         then
+            Name_Len := Name_Len + 1;
+            Name_Buf (Name_Len) := C;
+         end if;
+      end loop;
+      if Pressed (K_Backspace) and then Name_Len > 0 then
+         --  remove one whole UTF-8 character
+         while Name_Len > 1 and then Character'Pos (Name_Buf (Name_Len)) / 64 = 2 loop
+            Name_Len := Name_Len - 1;
+         end loop;
+         Name_Len := Name_Len - 1;
+      end if;
+      if Pressed (K_Escape) then
+         Entering := False;
+         if Profile_Count = 0 then
+            Phase := Title;
+         end if;
+      elsif Pressed (K_Start) and then Name_Len > 0 then
+         declare
+            P : constant Natural := Add_Profile (Name_Buf (1 .. Name_Len));
+         begin
+            if P > 0 then
+               Select_Profile (P);
+               Entering := False;
+               Sound.Play (Sound.Door_Open);
+               Profile_Chosen;
+            end if;
+         end;
+      end if;
+   end Update_Name_Entry;
+
+   procedure Update_Profiles is
+      Rows : constant Positive :=
+        Profile_Count + (if Profile_Count < Max_Profiles then 1 else 0);
+   begin
+      if Entering then
+         Update_Name_Entry;
+         return;
+      end if;
+      if Prof_Row > Rows then
+         Prof_Row := Rows;
+      end if;
+      if Pressed (K_Up) then
+         Prof_Row := (if Prof_Row = 1 then Rows else Prof_Row - 1);
+         Del_Confirm := 0;
+         Sound.Play (Sound.Bounce);
+      elsif Pressed (K_Down) then
+         Prof_Row := (if Prof_Row = Rows then 1 else Prof_Row + 1);
+         Del_Confirm := 0;
+         Sound.Play (Sound.Bounce);
+      end if;
+      if Pressed (K_Escape) then
+         Phase := Title;
+      elsif Pressed (K_Delete) and then Prof_Row <= Profile_Count then
+         if Del_Confirm = Prof_Row then
+            Delete_Profile (Prof_Row);
+            Del_Confirm := 0;
+            Sound.Play (Sound.Explode);
+         else
+            Del_Confirm := Prof_Row;
+            Sound.Play (Sound.Locked);
+         end if;
+      elsif Go then
+         if Prof_Row <= Profile_Count then
+            Select_Profile (Prof_Row);
+            Sound.Play (Sound.Menu);
+            Profile_Chosen;
+         else
+            Entering := True;
+            Name_Len := 0;
+            Sound.Play (Sound.Menu);
+         end if;
+      end if;
+   end Update_Profiles;
+
+   ---------------------------------------------------------------------
 
    procedure Update_Calendar is
       Col : Integer := Cursor mod Grid_Cols;
@@ -259,7 +552,12 @@ package body Game is
       end if;
       D := Perm (Cursor);
       if Pressed (K_Escape) then
-         Phase := Title;
+         Open_Profiles;
+      elsif Pressed (K_Trophies) then
+         Phase := Trophies;
+         Sound.Play (Sound.Menu);
+      elsif Pressed (K_Options) then
+         Open_Options (Calendar);
       elsif Go then
          if Is_Open (D) then
             Sound.Play (Sound.Door_Open);
@@ -271,7 +569,22 @@ package body Game is
       end if;
    end Update_Calendar;
 
+   procedure Day_Cleared is
+   begin
+      Phase := Clear;
+      Timer := 0.0;
+      Add_Score (5000);
+      Earn_Lives := Lives_Lost = 0;
+      Earn_Perf := S_Perfect;
+      Earned := 1 + (if Earn_Lives then 1 else 0) + (if Earn_Perf then 1 else 0);
+      Stars_Shown := 0;
+      Advent.Record_Clear (Day, Score, Earned);
+      Sound.Music (Sound.Silence);
+      Sound.Play (Sound.Clear);
+   end Day_Cleared;
+
    procedure Update (Dt : Float) is
+      Typing : constant Boolean := Phase = Profiles and then Entering;
    begin
       Session.Clock := Session.Clock + Dt;
       Timer := Timer + Dt;
@@ -288,9 +601,14 @@ package body Game is
       if Msg_T > 0.0 then
          Msg_T := Msg_T - Dt;
       end if;
-      if Pressed (K_Mute) then
-         Sound.Toggle_Mute;
-         Opt_Dirty := True;
+      if not Typing then
+         if Pressed (K_Mute) then
+            Sound.Toggle_Mute;
+            Opt_Dirty := True;
+         end if;
+         if Debug_Mode and then Pressed (K_Debug) then
+            Show_Debug := not Show_Debug;
+         end if;
       end if;
 
       case Phase is
@@ -298,30 +616,26 @@ package body Game is
             if Pressed (K_Escape) then
                Quit := True;
             elsif Pressed (K_Options) then
-               Phase := Options;
-               Opt_Row := 0;
-               Sound.Play (Sound.Menu);
+               Open_Options (Title);
             elsif Go then
                Sound.Play (Sound.Menu);
-               if not Story_Seen and then Done_Count = 0 then
-                  Phase := Story;
-                  Timer := 0.0;
-               else
-                  To_Calendar;
-               end if;
+               Open_Profiles;
             end if;
 
+         when Profiles =>
+            Update_Profiles;
+
          when Options =>
-            Update_Volume;
-            if Pressed (K_Escape) or else Pressed (K_Options) or else Go then
+            Update_Options ((if Current > 0 then 3 else 2));
+            if Pressed (K_Escape) or else Pressed (K_Options) or else Pressed (K_Start) then
                Save_Options;
-               Phase := Title;
+               Phase := Opt_Back;
                Sound.Play (Sound.Menu);
             end if;
 
          when Story =>
             if Pressed (K_Escape) then
-               Phase := Title;
+               Open_Profiles;
             elsif Timer > 0.5 and then Go then
                Story_Seen := True;
                Sound.Play (Sound.Menu);
@@ -330,6 +644,12 @@ package body Game is
 
          when Calendar =>
             Update_Calendar;
+
+         when Trophies =>
+            if Pressed (K_Escape) or else Pressed (K_Trophies) or else Go then
+               Phase := Calendar;
+               Sound.Play (Sound.Menu);
+            end if;
 
          when Intro =>
             if Pressed (K_Escape) then
@@ -343,20 +663,19 @@ package body Game is
          when Playing =>
             if Pressed (K_Pause) or else Pressed (K_Escape) then
                Phase := Paused;
+               Opt_Row := 0;
                Sound.Play (Sound.Pause);
             else
                S_Update (Dt);
-               case S_Status is
+               case (if Debug_Mode and then Pressed (K_Dbg_Clear) then Cleared
+                     elsif Debug_Mode and then Pressed (K_Dbg_Kill) then Died
+                     else S_Status) is
                   when Cleared =>
-                     Phase := Clear;
-                     Timer := 0.0;
-                     Add_Score (5000);
-                     Advent.Record_Clear (Day, Score);
-                     Sound.Music (Sound.Silence);
-                     Sound.Play (Sound.Clear);
+                     Day_Cleared;
                   when Died =>
                      Phase := Dying;
                      Timer := 0.0;
+                     Lives_Lost := Lives_Lost + 1;
                      Sound.Play (Sound.Hurt);
                   when Running =>
                      null;
@@ -364,7 +683,7 @@ package body Game is
             end if;
 
          when Paused =>
-            Update_Volume;
+            Update_Options (2);
             if Pressed (K_Pause) or else Pressed (K_Start) then
                Save_Options;
                Phase := Playing;
@@ -389,13 +708,19 @@ package body Game is
                   Lives := Lives - 1;
                   S_Respawn;
                   Phase := (if Want_Pause then Paused else Playing);
-                  Want_Pause := False;
+                  Opt_Row := 0;
                end if;
+               Want_Pause := False;
                Timer := 0.0;
             end if;
 
          when Clear =>
             S_Update (Dt);
+            --  stars pop in one by one
+            if Stars_Shown < Earned and then Timer > 0.6 + 0.45 * Float (Stars_Shown) then
+               Stars_Shown := Stars_Shown + 1;
+               Sound.Play (Sound.Bell);
+            end if;
             if Timer > 1.2 and then Go then
                if Day = 24 then
                   Phase := Victory;
@@ -465,6 +790,26 @@ package body Game is
       end case;
    end Genre_Icon;
 
+   --  A row of 3 stars, the first N filled.
+   procedure Star_Row (Cr : Ctx; X, Y, R : Float; N : Natural) is
+   begin
+      for K in 1 .. 3 loop
+         Star (Cr, X + Float (K - 2) * R * 2.3, Y, R, R * 0.45, 5, 0.0,
+               (if K <= N then Gold else Rgb (1.0, 1.0, 1.0, 0.18)));
+      end loop;
+   end Star_Row;
+
+   procedure Check_Mark (Cr : Ctx; X, Y : Float; Ok : Boolean) is
+   begin
+      if Ok then
+         Line (Cr, X - 6.0, Y - 4.0, X - 1.0, Y + 2.0, 3.0, Green);
+         Line (Cr, X - 1.0, Y + 2.0, X + 8.0, Y - 9.0, 3.0, Green);
+      else
+         Line (Cr, X - 5.0, Y - 8.0, X + 5.0, Y + 2.0, 3.0, Rgb (0.9, 0.3, 0.3));
+         Line (Cr, X + 5.0, Y - 8.0, X - 5.0, Y + 2.0, 3.0, Rgb (0.9, 0.3, 0.3));
+      end if;
+   end Check_Mark;
+
    procedure Draw_Hills (Cr : Ctx; T : Float) is
    begin
       Ellipse (Cr, 180.0, 640.0, 420.0, 160.0, Rgb (0.82, 0.88, 0.98));
@@ -474,6 +819,13 @@ package body Game is
       Tree (Cr, 720.0, 560.0, 140.0, True, T + 1.0);
       Tree (Cr, 620.0, 580.0, 70.0, True, T + 1.5);
    end Draw_Hills;
+
+   procedure Panel (Cr : Ctx; X, Y, W, H : Float) is
+   begin
+      Round_Rect (Cr, X, Y, W, H, 16.0, Rgb (0.05, 0.05, 0.15, 0.88));
+      Round_Rect (Cr, X + 4.0, Y + 4.0, W - 8.0, 4.0, 2.0, Red);
+      Round_Rect (Cr, X + 4.0, Y + H - 8.0, W - 8.0, 4.0, 2.0, Green);
+   end Panel;
 
    procedure Draw_Title (Cr : Ctx) is
       T  : constant Float := Session.Clock;
@@ -494,54 +846,76 @@ package body Game is
       if Sin (T * 5.0) > -0.3 then
          Text_Outlined (Cr, "PRESS ENTER", 400.0, 420.0, 26.0, White);
       end if;
-      Text_Outlined (Cr, "DOORS COMPLETED " & Img (Done_Count) & "/24     HI SCORE "
-                     & Pad (Hi_Score, 7), 400.0, 455.0, 16.0, Gold);
-      Text_Outlined (Cr, "O options     M sound on/off     ESC quits",
+      if Current > 0 then
+         Text_Outlined (Cr, "Welcome back, " & Profile_Name (Current) & "!     HI SCORE "
+                        & Pad (Hi_Score, 7), 400.0, 455.0, 16.0, Gold);
+      else
+         Text_Outlined (Cr, "HI SCORE " & Pad (Hi_Score, 7), 400.0, 455.0, 16.0, Gold);
+      end if;
+      Text_Outlined (Cr, "O options     M sound on/off     F11 fullscreen     ESC quits",
                      400.0, 585.0, 13.0, Rgb (0.8, 0.85, 1.0));
    end Draw_Title;
 
-   procedure Panel (Cr : Ctx; X, Y, W, H : Float);
-
-   --  The two volume sliders, used on the options and pause screens.
-   procedure Draw_Volume (Cr : Ctx; Y : Float) is
-      T : constant Float := Session.Clock;
-
-      procedure Row (Idx : Natural; Label : String; Level : Natural; Yy : Float) is
-         Sel : constant Boolean := Opt_Row = Idx;
-      begin
-         if Sel then
-            Round_Rect (Cr, 190.0, Yy - 24.0, 420.0, 36.0, 10.0,
+   procedure Draw_Profiles (Cr : Ctx) is
+      T    : constant Float := Session.Clock;
+      Best_Stars : Natural := 0;
+      Y    : Float;
+   begin
+      Night_Sky (Cr, T);
+      Draw_Hills (Cr, T);
+      Effects.Snow_Draw (Cr, 0.6);
+      Text_Outlined (Cr, "WHO IS PLAYING?", 400.0, 70.0, 40.0, Red, Center, White);
+      for P in 1 .. Profile_Count loop
+         Best_Stars := Natural'Max (Best_Stars, Profile_Stars (P));
+      end loop;
+      Panel (Cr, 110.0, 100.0, 580.0, 400.0);
+      Text (Cr, "PLAYER", 150.0, 132.0, 13.0, Ice);
+      Text (Cr, "DOORS", 455.0, 132.0, 13.0, Ice, Center);
+      Text (Cr, "STARS", 540.0, 132.0, 13.0, Ice, Center);
+      Text (Cr, "SCORE", 640.0, 132.0, 13.0, Ice, Right);
+      for P in 1 .. Profile_Count + (if Profile_Count < Max_Profiles then 1 else 0) loop
+         Y := 150.0 + Float (P - 1) * 50.0;
+         if P = Prof_Row and then not Entering then
+            Round_Rect (Cr, 130.0, Y, 540.0, 42.0, 10.0,
                         Rgb (1.0, 0.85, 0.3, 0.15 + 0.08 * Sin (T * 5.0)));
-            Text (Cr, ">", 200.0, Yy, 18.0, Gold);
          end if;
-         Text (Cr, Label, 220.0, Yy, 18.0, (if Sel then Gold else White));
-         for K in 1 .. 10 loop
-            Round_Rect (Cr, 370.0 + Float (K - 1) * 19.0, Yy - 16.0 - Float (K) * 0.8,
-                        14.0, 18.0 + Float (K) * 0.8, 3.0,
-                        (if K <= Level then Mix (Green, Gold, Float (K) / 10.0)
-                         else Rgb (1.0, 1.0, 1.0, 0.15)));
-         end loop;
-         Text (Cr, Img (Level), 575.0, Yy, 18.0, (if Sel then Gold else White));
-      end Row;
-   begin
-      Row (0, "Music", Sound.Music_Volume, Y);
-      Row (1, "Sound effects", Sound.Effects_Volume, Y + 44.0);
-      if Sound.Muted then
-         Text (Cr, "All sound is muted - press M to unmute", 400.0, Y + 84.0, 14.0,
-               Rgb (1.0, 0.5, 0.5), Center);
+         if P <= Profile_Count then
+            Santa_Face (Cr, 160.0, Y + 23.0, 13.0, 0.0, 0.0, 0.2);
+            Text (Cr, Profile_Name (P), 185.0, Y + 28.0, 20.0,
+                  (if P = Prof_Row then Gold else White));
+            if Best_Stars > 0 and then Profile_Stars (P) = Best_Stars then
+               --  a little crown for the family leader
+               Triangle (Cr, 370.0, Y + 28.0, 394.0, Y + 28.0, 382.0, Y + 12.0, Gold);
+               Triangle (Cr, 370.0, Y + 28.0, 376.0, Y + 14.0, 382.0, Y + 28.0, Gold);
+               Triangle (Cr, 382.0, Y + 28.0, 388.0, Y + 14.0, 394.0, Y + 28.0, Gold);
+            end if;
+            Text (Cr, Img (Profile_Done (P)) & "/24", 455.0, Y + 28.0, 16.0, White, Center);
+            Star (Cr, 518.0, Y + 22.0, 8.0, 3.6, 5, 0.0, Gold);
+            Text (Cr, Img (Profile_Stars (P)), 532.0, Y + 28.0, 16.0, Gold);
+            Text (Cr, Img (Profile_Score (P)), 640.0, Y + 28.0, 16.0, White, Right);
+            if Del_Confirm = P then
+               Round_Rect (Cr, 130.0, Y, 540.0, 42.0, 10.0, Rgb (0.6, 0.05, 0.05, 0.85));
+               Text (Cr, "Press DEL again to delete " & Profile_Name (P), 400.0, Y + 27.0,
+                     16.0, White, Center);
+            end if;
+         elsif Entering then
+            Round_Rect (Cr, 130.0, Y, 540.0, 42.0, 10.0, Rgb (1.0, 1.0, 1.0, 0.12));
+            Text (Cr, "Name: " & Name_Buf (1 .. Name_Len)
+                  & (if Sin (T * 8.0) > 0.0 then "_" else ""),
+                  150.0, Y + 28.0, 20.0, Gold);
+         else
+            Text (Cr, "+  New player", 185.0, Y + 28.0, 20.0,
+                  (if P = Prof_Row then Gold else Rgb (0.7, 0.8, 1.0)));
+         end if;
+      end loop;
+      if Entering then
+         Text (Cr, "Type your name and press ENTER   (ESC cancel)", 400.0, 480.0, 14.0,
+               Ice, Center);
+      else
+         Text (Cr, "ENTER play   UP/DOWN choose   DEL delete player   ESC back",
+               400.0, 480.0, 14.0, Ice, Center);
       end if;
-   end Draw_Volume;
-
-   procedure Draw_Options (Cr : Ctx) is
-   begin
-      Draw_Title (Cr);
-      Rect (Cr, 0.0, 0.0, 800.0, 600.0, Rgb (0.0, 0.0, 0.08, 0.8));
-      Panel (Cr, 160.0, 180.0, 480.0, 250.0);
-      Text_Outlined (Cr, "OPTIONS", 400.0, 230.0, 34.0, Gold);
-      Draw_Volume (Cr, 290.0);
-      Text (Cr, "UP/DOWN choose   LEFT/RIGHT adjust   M mute   ENTER done",
-            400.0, 412.0, 13.0, Ice, Center);
-   end Draw_Options;
+   end Draw_Profiles;
 
    procedure Draw_Story (Cr : Ctx) is
       T : constant Float := Session.Clock;
@@ -567,33 +941,106 @@ package body Game is
       end if;
    end Draw_Story;
 
+   --  Volume sliders (and difficulty when Rows = 3).
+   procedure Draw_Option_Rows (Cr : Ctx; Y : Float; Rows : Positive) is
+      T : constant Float := Session.Clock;
+
+      procedure Highlight (Idx : Natural; Yy : Float) is
+      begin
+         if Opt_Row = Idx then
+            Round_Rect (Cr, 190.0, Yy - 24.0, 420.0, 36.0, 10.0,
+                        Rgb (1.0, 0.85, 0.3, 0.15 + 0.08 * Sin (T * 5.0)));
+            Text (Cr, ">", 200.0, Yy, 18.0, Gold);
+         end if;
+      end Highlight;
+
+      procedure Row (Idx : Natural; Label : String; Level : Natural; Yy : Float) is
+         Sel : constant Boolean := Opt_Row = Idx;
+      begin
+         Highlight (Idx, Yy);
+         Text (Cr, Label, 220.0, Yy, 18.0, (if Sel then Gold else White));
+         for K in 1 .. 10 loop
+            Round_Rect (Cr, 370.0 + Float (K - 1) * 19.0, Yy - 16.0 - Float (K) * 0.8,
+                        14.0, 18.0 + Float (K) * 0.8, 3.0,
+                        (if K <= Level then Mix (Green, Gold, Float (K) / 10.0)
+                         else Rgb (1.0, 1.0, 1.0, 0.15)));
+         end loop;
+         Text (Cr, Img (Level), 575.0, Yy, 18.0, (if Sel then Gold else White));
+      end Row;
+   begin
+      Row (0, "Music", Sound.Music_Volume, Y);
+      Row (1, "Sound effects", Sound.Effects_Volume, Y + 44.0);
+      if Rows >= 3 then
+         Highlight (2, Y + 88.0);
+         Text (Cr, "Difficulty", 220.0, Y + 88.0, 18.0, (if Opt_Row = 2 then Gold else White));
+         for D in Difficulty_T loop
+            declare
+               X : constant Float := 400.0 + Float (Difficulty_T'Pos (D)) * 70.0;
+            begin
+               if D = Difficulty then
+                  Round_Rect (Cr, X - 32.0, Y + 70.0, 64.0, 26.0, 8.0,
+                              (case D is when Easy => Green, when Normal => Gold,
+                                         when Hard => Red));
+               end if;
+               Text (Cr, Diff_Names (D).all, X, Y + 88.0, 13.0,
+                     (if D = Difficulty then Black else Rgb (1.0, 1.0, 1.0, 0.5)), Center);
+            end;
+         end loop;
+      end if;
+      if Sound.Muted then
+         Text (Cr, "All sound is muted - press M to unmute", 400.0,
+               Y + (if Rows >= 3 then 124.0 else 84.0), 14.0, Rgb (1.0, 0.5, 0.5), Center);
+      end if;
+   end Draw_Option_Rows;
+
+   procedure Draw_Options (Cr : Ctx) is
+      Rows : constant Positive := (if Current > 0 then 3 else 2);
+   begin
+      if Opt_Back = Calendar then
+         V_Gradient (Cr, 0.0, 0.0, 800.0, 600.0, Rgb (0.08, 0.04, 0.1),
+                     Rgb (0.2, 0.08, 0.12));
+      else
+         Draw_Title (Cr);
+      end if;
+      Rect (Cr, 0.0, 0.0, 800.0, 600.0, Rgb (0.0, 0.0, 0.08, 0.8));
+      Panel (Cr, 160.0, 160.0, 480.0, 300.0);
+      Text_Outlined (Cr, "OPTIONS", 400.0, 210.0, 34.0, Gold);
+      Draw_Option_Rows (Cr, 265.0, Rows);
+      if Rows >= 3 then
+         Text (Cr, "Difficulty is saved for " & Profile_Name (Current)
+               & ":  EASY 5 lives,  HARD 2 lives", 400.0, 412.0, 12.0, Grey, Center);
+      end if;
+      Text (Cr, "UP/DOWN choose   LEFT/RIGHT adjust   M mute   ENTER done",
+            400.0, 440.0, 13.0, Ice, Center);
+   end Draw_Options;
+
    procedure Draw_Door (Cr : Ctx; P : Natural) is
       D      : constant Day_Num := Perm (P);
       X      : constant Float := Door_X (P);
       Y      : constant Float := Door_Y (P);
       T      : constant Float := Session.Clock;
       Open   : constant Boolean := Is_Open (D);
-      Panel  : constant Color :=
+      Panel_C : constant Color :=
         (if (P + P / Grid_Cols) mod 2 = 0 then Rgb (0.62, 0.08, 0.1)
          else Rgb (0.06, 0.38, 0.18));
       Selected : constant Boolean := P = Cursor;
    begin
       if Done (D) then
-         --  an opened door: the picture inside plus a star
+         --  an opened door: the picture inside plus the stars earned
          Round_Rect (Cr, X, Y, Door_W, Door_H, 10.0, Rgb (0.1, 0.08, 0.2));
-         Glow (Cr, X + Door_W / 2.0, Y + 40.0, 50.0, Rgb (1.0, 0.85, 0.4, 0.25));
-         Genre_Icon (Cr, Genre_Of (D), X + Door_W / 2.0, Y + 40.0, 40.0);
-         Triangle (Cr, X, Y, X + 14.0, Y + 8.0, X, Y + Door_H, Mix (Panel, White, 0.15));
+         Glow (Cr, X + Door_W / 2.0, Y + 42.0, 50.0, Rgb (1.0, 0.85, 0.4, 0.25));
+         Genre_Icon (Cr, Genre_Of (D), X + Door_W / 2.0, Y + 44.0, 38.0);
+         Triangle (Cr, X, Y, X + 14.0, Y + 8.0, X, Y + Door_H, Mix (Panel_C, White, 0.15));
          Triangle (Cr, X + 14.0, Y + 8.0, X + 14.0, Y + Door_H - 8.0, X, Y + Door_H,
-                   Mix (Panel, White, 0.15));
-         Star (Cr, X + Door_W - 16.0, Y + 16.0, 10.0, 4.5, 5, 0.0, Gold);
+                   Mix (Panel_C, White, 0.15));
          Text (Cr, Img (D), X + 20.0, Y + 22.0, 16.0, Gold);
-         Text (Cr, Img (Best (D)), X + Door_W / 2.0, Y + Door_H - 10.0, 12.0,
+         Star_Row (Cr, X + Door_W - 30.0, Y + 15.0, 7.0, Stars (D));
+         Text (Cr, Img (Best (D)), X + Door_W / 2.0 + 6.0, Y + Door_H - 9.0, 12.0,
                Rgb (0.9, 0.9, 1.0), Center);
       else
-         Round_Rect (Cr, X, Y, Door_W, Door_H, 10.0, Panel);
+         Round_Rect (Cr, X, Y, Door_W, Door_H, 10.0, Panel_C);
          Round_Rect (Cr, X + 6.0, Y + 6.0, Door_W - 12.0, Door_H - 12.0, 7.0,
-                     Mix (Panel, Black, 0.2));
+                     Mix (Panel_C, Black, 0.2));
          --  holly in the corner
          Ellipse (Cr, X + 16.0, Y + 14.0, 7.0, 3.5, Dark_Green);
          Ellipse (Cr, X + 26.0, Y + 14.0, 7.0, 3.5, Dark_Green);
@@ -615,7 +1062,6 @@ package body Game is
          end if;
       end if;
       if Selected then
-         Set (Cr, Gold);
          Round_Rect (Cr, X - 4.0, Y - 4.0, Door_W + 8.0, 4.0, 2.0, Gold);
          Round_Rect (Cr, X - 4.0, Y + Door_H, Door_W + 8.0, 4.0, 2.0, Gold);
          Round_Rect (Cr, X - 4.0, Y - 4.0, 4.0, Door_H + 8.0, 2.0, Gold);
@@ -650,16 +1096,26 @@ package body Game is
       for P in Perm'Range loop
          Draw_Door (Cr, P);
       end loop;
-      Star (Cr, 40.0, 40.0, 16.0, 7.0, 5, T * 0.5, Gold);
-      Text (Cr, Img (Done_Count) & "/24", 62.0, 47.0, 18.0, Gold);
+      Star (Cr, 34.0, 32.0, 14.0, 6.0, 5, T * 0.5, Gold);
+      Text (Cr, Img (Star_Total) & "/72", 52.0, 39.0, 17.0, Gold);
+      Text (Cr, "T trophies   O options", 20.0, 62.0, 11.0, Rgb (0.75, 0.8, 0.95));
+      if Current > 0 then
+         Text (Cr, Profile_Name (Current), 780.0, 36.0, 17.0, White, Right);
+         Text (Cr, Diff_Names (Difficulty).all & "   ESC players", 780.0, 58.0, 11.0,
+               Rgb (0.75, 0.8, 0.95), Right);
+      end if;
 
       --  info line for the selected door
       Round_Rect (Cr, 40.0, 553.0, 720.0, 40.0, 10.0, Rgb (0.0, 0.0, 0.0, 0.5));
       if Is_Open (D) then
          Genre_Icon (Cr, Genre_Of (D), 66.0, 572.0, 26.0);
          Text (Cr, "Day " & Img (D) & ": " & Name_Of (D), 90.0, 579.0, 17.0, White);
-         Text (Cr, (if Done (D) then "Best " & Img (Best (D)) else "Not completed yet"),
-               745.0, 579.0, 14.0, Gold, Right);
+         if Done (D) then
+            Star_Row (Cr, 600.0, 573.0, 8.0, Stars (D));
+            Text (Cr, "Best " & Img (Best (D)), 745.0, 579.0, 14.0, Gold, Right);
+         else
+            Text (Cr, "Not completed yet", 745.0, 579.0, 14.0, Gold, Right);
+         end if;
       elsif Msg_T > 0.0 then
          Text (Cr, "This door opens on December " & Img (D) & "!", 400.0, 579.0,
                17.0, Rgb (1.0, 0.5, 0.5), Center);
@@ -668,6 +1124,66 @@ package body Game is
                400.0, 579.0, 17.0, Rgb (0.75, 0.8, 0.95), Center);
       end if;
    end Draw_Calendar;
+
+   procedure Draw_Trophies (Cr : Ctx) is
+      T : constant Float := Session.Clock;
+      Ornament : constant array (Genre) of Color :=
+        (Red, Rgb (0.2, 0.5, 1.0), Green, Rgb (0.9, 0.55, 0.2), Ice, Rgb (0.75, 0.4, 0.95));
+      Y, X : Float;
+      D    : Day_Num;
+      Got  : Natural := 0;
+   begin
+      V_Gradient (Cr, 0.0, 0.0, 800.0, 600.0, Rgb (0.1, 0.05, 0.08),
+                  Rgb (0.22, 0.1, 0.08));
+      Text_Outlined (Cr, "TROPHY SHELF", 400.0, 45.0, 34.0, Gold);
+      if Current > 0 then
+         Text (Cr, Profile_Name (Current) & "   -   doors " & Img (Done_Count)
+               & "/24   -   stars " & Img (Star_Total) & "/72   -   score "
+               & Img (Total_Best), 400.0, 75.0, 15.0, White, Center);
+      end if;
+
+      --  the shelf: one row per genre, one ornament per level
+      for Gn in Genre loop
+         Y := 130.0 + Float (Genre'Pos (Gn)) * 66.0;
+         Round_Rect (Cr, 24.0, Y + 26.0, 470.0, 8.0, 3.0, Rgb (0.45, 0.28, 0.14));
+         Genre_Icon (Cr, Gn, 52.0, Y + 2.0, 26.0);
+         Text (Cr, Genre_Name (Gn), 74.0, Y + 8.0, 13.0, White);
+         for L in Level_Num loop
+            D := (L - 1) * 6 + Genre'Pos (Gn) + 1;
+            X := 230.0 + Float (L - 1) * 68.0;
+            Line (Cr, X, Y - 26.0, X, Y - 12.0, 1.0, Grey);
+            if Done (D) then
+               Glow (Cr, X, Y, 26.0, Alpha (Ornament (Gn), 0.4));
+               Circle (Cr, X, Y, 14.0, Ornament (Gn));
+               Ellipse (Cr, X - 5.0, Y - 5.0, 4.0, 6.0, Alpha (White, 0.5));
+               Rect (Cr, X - 4.0, Y - 18.0, 8.0, 5.0, Gold);
+               Star_Row (Cr, X, Y + 19.0, 4.5, Stars (D));
+            else
+               Ring (Cr, X, Y, 14.0, 1.5, Rgb (1.0, 1.0, 1.0, 0.25));
+               Text (Cr, Img (D), X, Y + 5.0, 12.0, Rgb (1.0, 1.0, 1.0, 0.35), Center);
+            end if;
+         end loop;
+      end loop;
+
+      --  badges
+      Text (Cr, "BADGES", 640.0, 108.0, 15.0, Ice, Center);
+      for B in Badge loop
+         Y := 128.0 + Float (Badge'Pos (B)) * 30.0;
+         if Has (B) then
+            Got := Got + 1;
+            Circle (Cr, 520.0, Y, 10.0, Gold);
+            Star (Cr, 520.0, Y, 6.0, 2.7, 5, T * 0.3, Rgb (1.0, 0.97, 0.8));
+            Text (Cr, Badge_Title (B), 538.0, Y + 1.0, 13.0, Gold);
+         else
+            Ring (Cr, 520.0, Y, 9.0, 1.5, Rgb (1.0, 1.0, 1.0, 0.3));
+            Text (Cr, Badge_Title (B), 538.0, Y + 1.0, 13.0, Rgb (1.0, 1.0, 1.0, 0.45));
+         end if;
+         Text (Cr, Badge_Text (B), 538.0, Y + 13.0, 9.0, Rgb (0.8, 0.8, 0.9, 0.7));
+      end loop;
+      Text (Cr, Img (Got) & " of " & Img (Badge'Pos (Badge'Last) + 1) & " badges",
+            640.0, 562.0, 13.0, Gold, Center);
+      Text (Cr, "ESC / ENTER back to the calendar", 250.0, 585.0, 13.0, Ice, Center);
+   end Draw_Trophies;
 
    procedure Draw_HUD (Cr : Ctx) is
    begin
@@ -695,48 +1211,74 @@ package body Game is
       end if;
    end Draw_HUD;
 
-   procedure Panel (Cr : Ctx; X, Y, W, H : Float) is
-   begin
-      Round_Rect (Cr, X, Y, W, H, 16.0, Rgb (0.05, 0.05, 0.15, 0.88));
-      Round_Rect (Cr, X + 4.0, Y + 4.0, W - 8.0, 4.0, 2.0, Red);
-      Round_Rect (Cr, X + 4.0, Y + H - 8.0, W - 8.0, 4.0, 2.0, Green);
-   end Panel;
-
    procedure Draw_Intro (Cr : Ctx) is
       T : constant Float := Session.Clock;
    begin
       S_Draw (Cr);
       Draw_HUD (Cr);
       Rect (Cr, 0.0, 40.0, 800.0, 560.0, Rgb (0.0, 0.0, 0.1, 0.45));
-      Panel (Cr, 70.0, 165.0, 660.0, 275.0);
-      Text_Outlined (Cr, "DECEMBER " & Img (Day), 400.0, 210.0, 22.0, Gold);
-      Text_Outlined (Cr, Name_Of (Day), 400.0, 255.0, 38.0, Red, Center, White);
-      Text (Cr, Genre_Text (G) (1).all, 400.0, 295.0, 17.0, White, Center);
-      Text (Cr, S_Goal, 400.0, 322.0, 16.0, White, Center);
-      Text (Cr, Genre_Text (G) (2).all, 400.0, 362.0, 14.0, Ice, Center);
+      Panel (Cr, 60.0, 150.0, 680.0, 300.0);
+      Text_Outlined (Cr, "DECEMBER " & Img (Day) & "   -   " & Diff_Names (Difficulty).all,
+                     400.0, 195.0, 20.0, Gold);
+      Text_Outlined (Cr, Name_Of (Day), 400.0, 240.0, 38.0, Red, Center, White);
+      Text (Cr, Genre_Text (G) (1).all, 400.0, 280.0, 17.0, White, Center);
+      Text (Cr, S_Goal, 400.0, 307.0, 16.0, White, Center);
+      Star_Row (Cr, 160.0, 337.0, 7.0, 3);
+      Text (Cr, "Clear it  +  no lives lost  +  " & S_Perfect_Text, 190.0, 343.0, 14.0,
+            Gold);
+      Text (Cr, Genre_Text (G) (2).all, 400.0, 377.0, 14.0, Ice, Center);
       if Timer > 0.5 and then Sin (T * 5.0) > -0.3 then
          Text (Cr, "Press SPACE or ENTER to begin    ESC back to the calendar",
-               400.0, 410.0, 15.0, Gold, Center);
+               400.0, 420.0, 15.0, Gold, Center);
       end if;
    end Draw_Intro;
 
    procedure Draw_Clear (Cr : Ctx) is
       T : constant Float := Session.Clock;
+      Joke : Lines2 renames Jokes (Day);
    begin
-      Rect (Cr, 0.0, 40.0, 800.0, 560.0, Rgb (0.0, 0.0, 0.1, 0.45));
-      Panel (Cr, 130.0, 150.0, 540.0, 300.0);
-      Text_Outlined (Cr, "DAY " & Img (Day) & " COMPLETE!", 400.0, 205.0, 38.0, Gold);
-      Glow (Cr, 400.0, 270.0, 60.0, Rgb (1.0, 0.85, 0.4, 0.35));
-      Genre_Icon (Cr, G, 400.0, 270.0 + Sin (T * 3.0) * 4.0, 60.0);
-      Star (Cr, 455.0, 245.0, 14.0, 6.0, 5, T, Gold);
-      Text (Cr, "Score " & Img (Score) & "   (stage bonus +5000)", 400.0, 345.0,
-            17.0, White, Center);
-      Text (Cr, "Best for this day: " & Img (Best (Day)), 400.0, 372.0, 15.0,
-            Gold, Center);
-      Text (Cr, "Doors completed " & Img (Done_Count) & "/24", 400.0, 398.0, 15.0,
-            Ice, Center);
+      Rect (Cr, 0.0, 40.0, 800.0, 560.0, Rgb (0.0, 0.0, 0.1, 0.5));
+      Panel (Cr, 100.0, 70.0, 600.0, 470.0);
+      Text_Outlined (Cr, "DAY " & Img (Day) & " COMPLETE!", 400.0, 120.0, 36.0, Gold);
+      --  the stars, popping in one by one
+      for K in 1 .. 3 loop
+         declare
+            X   : constant Float := 400.0 + Float (K - 2) * 70.0;
+            Pop : constant Boolean := K <= Stars_Shown;
+            Sz  : constant Float :=
+              (if Pop then 26.0 + 6.0 * Float'Max
+                 (0.0, 1.0 - (Timer - 0.6 - 0.45 * Float (K - 1)) * 4.0)
+               else 24.0);
+         begin
+            if Pop then
+               Glow (Cr, X, 175.0, 45.0, Rgb (1.0, 0.85, 0.3, 0.4));
+            end if;
+            Star (Cr, X, 175.0, Sz, Sz * 0.45, 5, 0.0,
+                  (if Pop then Gold else Rgb (1.0, 1.0, 1.0, 0.15)));
+         end;
+      end loop;
+      Check_Mark (Cr, 230.0, 232.0, True);
+      Text (Cr, "Day cleared", 250.0, 232.0, 16.0, White);
+      Check_Mark (Cr, 230.0, 258.0, Earn_Lives);
+      Text (Cr, "No lives lost", 250.0, 258.0, 16.0, White);
+      Check_Mark (Cr, 230.0, 284.0, Earn_Perf);
+      Text (Cr, S_Perfect_Text, 250.0, 284.0, 16.0, White);
+
+      Text (Cr, "Score " & Img (Score) & "   (stage bonus +5000)", 400.0, 325.0,
+            16.0, White, Center);
+      Text (Cr, "Best for this day: " & Img (Best (Day)) & "     Stars: "
+            & Img (Star_Total) & "/72", 400.0, 350.0, 14.0, Gold, Center);
+
+      --  the surprise behind the door
+      Round_Rect (Cr, 130.0, 372.0, 540.0, 100.0, 12.0, Rgb (1.0, 1.0, 1.0, 0.07));
+      Text (Cr, (if Day = 24 then "A message for you:" else "Joke of the day:"),
+            400.0, 396.0, 13.0, Ice, Center);
+      Text (Cr, Joke (1).all, 400.0, 424.0, 16.0, White, Center);
+      if Timer > 2.0 then
+         Text (Cr, Joke (2).all, 400.0, 454.0, 18.0, Gold, Center);
+      end if;
       if Timer > 1.2 and then Sin (T * 5.0) > -0.3 then
-         Text (Cr, "Press SPACE or ENTER", 400.0, 430.0, 15.0, Ice, Center);
+         Text (Cr, "Press SPACE or ENTER", 400.0, 515.0, 15.0, Ice, Center);
       end if;
    end Draw_Clear;
 
@@ -757,22 +1299,53 @@ package body Game is
          Genre_Icon (Cr, Gn, 175.0 + Float (Genre'Pos (Gn)) * 90.0,
                      430.0 + Sin (T * 3.0 + Float (Genre'Pos (Gn))) * 5.0, 40.0);
       end loop;
-      Text_Outlined (Cr, "DOORS COMPLETED " & Img (Done_Count) & "/24     TOTAL "
-                     & Img (Total_Best), 400.0, 495.0, 22.0, Gold);
+      Text_Outlined (Cr, "DOORS " & Img (Done_Count) & "/24     STARS " & Img (Star_Total)
+                     & "/72     TOTAL " & Img (Total_Best), 400.0, 495.0, 20.0, Gold);
       Text_Outlined (Cr, "Merry Christmas!", 400.0, 560.0, 24.0, White, Center, Red);
    end Draw_Victory;
+
+   procedure Draw_Debug (Cr : Ctx) is
+      Now : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      use type Ada.Calendar.Time;
+   begin
+      Fps_Frames := Fps_Frames + 1;
+      if Now - Fps_Since >= 0.5 then
+         Fps := Float (Fps_Frames) / Float (Now - Fps_Since);
+         Fps_Frames := 0;
+         Fps_Since := Now;
+      end if;
+      if not Show_Debug then
+         return;
+      end if;
+      Round_Rect (Cr, 8.0, 470.0, 300.0, 122.0, 8.0, Rgb (0.0, 0.0, 0.0, 0.75));
+      Text (Cr, "DEBUG  (F3 hide)", 18.0, 490.0, 12.0, Gold);
+      Text (Cr, "FPS " & Img (Integer (Fps)) & "   phase " & Phase_T'Image (Phase),
+            18.0, 508.0, 12.0, White);
+      Text (Cr, "day " & Img (Day) & "  " & Genre'Image (G) & " level "
+            & Img (Level_Of (Day)) & "  " & Difficulty_T'Image (Difficulty),
+            18.0, 524.0, 12.0, White);
+      Text (Cr, "lives lost " & Img (Lives_Lost) & "   perfect "
+            & Boolean'Image (S_Perfect) & "   pads "
+            & Img (Gamepad_Count), 18.0, 540.0, 12.0, White);
+      Text (Cr, S_Progress, 18.0, 556.0, 12.0, White);
+      Text (Cr, "N clear day   K lose a life", 18.0, 580.0, 12.0, Ice);
+   end Draw_Debug;
 
    procedure Draw (Cr : Ctx) is
    begin
       case Phase is
          when Title =>
             Draw_Title (Cr);
+         when Profiles =>
+            Draw_Profiles (Cr);
          when Options =>
             Draw_Options (Cr);
          when Story =>
             Draw_Story (Cr);
          when Calendar =>
             Draw_Calendar (Cr);
+         when Trophies =>
+            Draw_Trophies (Cr);
          when Intro =>
             Draw_Intro (Cr);
          when Playing =>
@@ -784,7 +1357,7 @@ package body Game is
             Rect (Cr, 0.0, 40.0, 800.0, 560.0, Rgb (0.0, 0.0, 0.1, 0.55));
             Panel (Cr, 160.0, 160.0, 480.0, 300.0);
             Text_Outlined (Cr, "PAUSED", 400.0, 215.0, 44.0, White);
-            Draw_Volume (Cr, 285.0);
+            Draw_Option_Rows (Cr, 285.0, 2);
             Text (Cr, "UP/DOWN choose   LEFT/RIGHT adjust   M mute", 400.0, 395.0,
                   13.0, Ice, Center);
             Text (Cr, "P / ENTER resume     ESC back to the calendar", 400.0, 430.0,
@@ -813,6 +1386,9 @@ package body Game is
          when Victory =>
             Draw_Victory (Cr);
       end case;
+      if Debug_Mode then
+         Draw_Debug (Cr);
+      end if;
    end Draw;
 
 end Game;

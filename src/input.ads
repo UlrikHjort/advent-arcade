@@ -1,9 +1,12 @@
---  Keyboard state: GTK key events are fed in, stages query it per frame.
+--  Keyboard and gamepad state. GTK key events are fed in by the app, a
+--  gamepad on /dev/input/js0 is read by a background task, and the game
+--  queries the combined state once per frame.
 with Gdk.Types;
 
 package Input is
    type Key is (K_Left, K_Right, K_Up, K_Down, K_Action, K_Start,
-                K_Pause, K_Escape, K_Mute, K_Options, K_1, K_2, K_3, K_4, K_5);
+                K_Pause, K_Escape, K_Mute, K_Options, K_Trophies,
+                K_Delete, K_Backspace, K_Debug, K_Dbg_Clear, K_Dbg_Kill);
 
    procedure Press (Val : Gdk.Types.Gdk_Key_Type);
    procedure Release (Val : Gdk.Types.Gdk_Key_Type);
@@ -11,6 +14,14 @@ package Input is
    function Held (K : Key) return Boolean;     --  key is down
    function Pressed (K : Key) return Boolean;  --  went down since last frame
 
+   function Typed return String;   --  UTF-8 text typed since last frame
+
+   procedure Poll;        --  call once before each logic update (gamepad)
    procedure End_Frame;   --  call once after each logic update
    procedure Clear;       --  forget everything (e.g. on focus loss)
+
+   procedure Start_Gamepad;
+   procedure Stop_Gamepad;
+   function Gamepad_Connected return Boolean;
+   function Gamepad_Count return Natural;
 end Input;

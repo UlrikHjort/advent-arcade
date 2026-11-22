@@ -9,4 +9,6 @@ package Stage_Ice is
    function Status return Session.Stage_Status;
    function Progress return String;    --  short HUD text
    function Goal_Text return String;   --  goal line for the intro card
+   function Perfect return Boolean;    --  stage challenge met (third star)
+   function Perfect_Text return String;
 end Stage_Ice;

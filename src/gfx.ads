@@ -83,6 +83,7 @@ package Gfx is
    procedure Item_Icon (Cr : Ctx; Index : Positive; X, Y, S : Float;
                         Owned : Boolean := True);
    procedure Night_Sky (Cr : Ctx; T : Float);   --  gradient + stars
+   procedure App_Icon (Cr : Ctx; S : Float);   --  the game icon, S x S pixels
    procedure Theme_Sky (Cr : Ctx; Theme : Positive; T : Float);
    --  1 night, 2 dusk, 3 blizzard, 4 northern lights
 

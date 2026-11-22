@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Save Christmas!
+GenericName=Arcade Advent Calendar
+Comment=24 festive arcade games, one behind every door of the advent calendar
+Exec=@BINDIR@/xmas_arcade
+Icon=xmas-arcade
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=christmas;advent;arcade;

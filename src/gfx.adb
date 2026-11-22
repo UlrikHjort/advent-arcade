@@ -763,6 +763,25 @@ package body Gfx is
       end loop;
    end Night_Sky;
 
+   procedure App_Icon (Cr : Ctx; S : Float) is
+      K : constant Float := S / 256.0;
+   begin
+      Push (Cr, 0.0, 0.0, 0.0, K, K);
+      Round_Rect (Cr, 8.0, 8.0, 240.0, 240.0, 48.0, Rgb (0.05, 0.08, 0.25));
+      Glow (Cr, 128.0, 140.0, 120.0, Rgb (1.0, 0.85, 0.4, 0.35));
+      for I in 1 .. 12 loop
+         Circle (Cr, Float ((I * 97) mod 190) + 30.0, Float ((I * 53) mod 50) + 24.0,
+                 1.5 + Float (I mod 3) * 0.7, Alpha (White, 0.8));
+      end loop;
+      Present (Cr, 128.0, 162.0, 130.0, Red, Gold);
+      --  a Santa hat sitting on the present
+      Triangle (Cr, 78.0, 92.0, 178.0, 92.0, 196.0, 30.0, Red);
+      Round_Rect (Cr, 70.0, 84.0, 116.0, 22.0, 11.0, White);
+      Circle (Cr, 196.0, 30.0, 14.0, White);
+      Round_Rect (Cr, 8.0, 8.0, 240.0, 240.0, 48.0, Rgb (1.0, 1.0, 1.0, 0.0));
+      Pop (Cr);
+   end App_Icon;
+
    procedure Theme_Sky (Cr : Ctx; Theme : Positive; T : Float) is
       Y : Float;
    begin

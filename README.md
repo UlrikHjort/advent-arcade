@@ -21,9 +21,31 @@ lights...):
 | Ice Breaker  | Brick breaker     | Break the ice wall to free Comet the reindeer          | 5, 11, 17, 23  |
 | Sky Patrol   | Vertical shooter  | Catch bells, then battle Frostbite                     | 6, 12, 18, 24  |
 
-Each attempt starts with 3 lives (Santa hats); an extra life every 30,000
-points. Completed doors show a star and your best score. Progress is saved
-in `~/.xmas_arcade_calendar`, the high score in `~/.xmas_arcade_hiscore`.
+### Players, difficulty and stars
+
+Several people can share the calendar: on the **Who is playing?** screen,
+pick your name or add a new player (up to 6; DEL twice removes one). The
+list doubles as a family leaderboard - the player with the most stars wears
+the crown.
+
+Each player chooses a difficulty in the options (**O**):
+
+| Difficulty | Lives | Enemies     | Time limits | Things to collect |
+|------------|-------|-------------|-------------|-------------------|
+| Easy       | 5     | 20% slower  | +30%        | 25% fewer         |
+| Normal     | 3     | -           | -           | -                 |
+| Hard       | 2     | 15% faster  | -10%        | 12% more          |
+
+Every door can earn up to **3 stars**: one for clearing it, one for not
+losing a life, and one for the stage's own challenge (collect every
+present, catch 4 frost sprites, beat Frostbite within 45 seconds, ...).
+Replay a door any time to improve its stars and best score. Press **T** on
+the calendar for the **trophy shelf** with your ornaments and 14 badges.
+Every cleared door also reveals a Christmas joke.
+
+An extra life is awarded every 30,000 points. Progress for all players is
+saved in `~/.xmas_arcade_calendar` (an older single-player save is imported
+as "Player 1"), the high score in `~/.xmas_arcade_hiscore`.
 
 ### Testing outside December
 
@@ -33,17 +55,36 @@ the game at other times:
 ```sh
 ./bin/xmas_arcade --day 10   # pretend it is December 10th
 ./bin/xmas_arcade --all      # open all 24 doors
+./bin/xmas_arcade --debug    # all doors + debug keys, see below
 ```
 
-## Build & run
+### Debug mode (for balancing)
+
+With `--debug`, **F3** shows an overlay (FPS, stage, level, difficulty,
+lives lost, star-challenge status, connected controllers). While playing,
+**N** clears the current day instantly and **K** costs a life - handy for
+checking star rules, the clear screens and the Christmas Eve ending.
+
+Stage tuning lives at the top of each `src/stage_*.adb` (per-level tables
+such as goals, time limits and speeds) and in the difficulty factors in
+`src/session.ads`.
+
+## Build, run & install
 
 Requires GNAT, GtkAda and the PulseAudio client library
 (on Debian/Ubuntu: `gnat gprbuild libgtkada-dev libpulse-dev`).
 
 ```sh
-gprbuild -P xmas_arcade.gpr
+make                # build bin/xmas_arcade
 ./bin/xmas_arcade
+make install        # install for your user, with an applications-menu entry
+make uninstall
 ```
+
+`make install` puts the game in `~/.local/bin`, a menu entry in
+`~/.local/share/applications` and an icon (drawn by the game itself with
+`xmas_arcade --write-icon`) in `~/.local/share/icons`. Use `PREFIX=...` to
+install elsewhere.
 
 ## Controls
 
@@ -55,9 +96,20 @@ gprbuild -P xmas_arcade.gpr
 | Enter                   | Start / open the selected door               |
 | P                       | Pause                                        |
 | M                       | Sound on / off                               |
-| O (title screen)        | Options: music and sound effect volume       |
 | Arrows (calendar)       | Choose a door                                |
-| Esc                     | Pause → back to calendar → title → quit      |
+| Esc                     | Pause → calendar → players → title → quit    |
+| T (calendar)            | Trophy shelf                                 |
+| O (title / calendar)    | Options: volume and difficulty               |
+| F11                     | Fullscreen on / off                          |
+
+## Controllers
+
+Gamepads and joysticks work alongside the keyboard - several at once, and
+they can be plugged in while the game runs (Linux joystick devices
+`/dev/input/js0`-`js3`). Left stick or d-pad moves, the face buttons are
+action/jump/fire, **Start** is Enter/pause and **Back** is Esc. Axes that
+rest at an extreme (pedals, analog triggers) are ignored, so a racing wheel
+steers nicely in Sleigh Dash without its pedals getting in the way.
 
 ## Sound
 
@@ -94,10 +146,10 @@ playing (UP/DOWN to choose, LEFT/RIGHT to adjust). They are saved in
 src/
   xmas_arcade.adb   main procedure
   app.*             GTK window, key events, 60 Hz fixed-step game loop
-  game.*            game flow: title, story, calendar, intros, HUD, victory
-  advent.*          the calendar: day -> stage table, door unlocking, save file
+  game.*            game flow: title, players, calendar, trophies, HUD, victory
+  advent.*          the calendar: day -> stage table, door unlocking, profiles, save file
   session.*         score, lives, high score file
-  input.*           keyboard state (held / just pressed)
+  input.*           keyboard, text entry and gamepads (background reader task)
   gfx.*             Cairo helpers and all hand-drawn sprites
   effects.*         particles, score popups, falling snow
   sound.*           chiptune synthesizer, sound effects and music

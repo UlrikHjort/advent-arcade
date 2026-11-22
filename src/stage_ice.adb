@@ -86,6 +86,9 @@ package body Stage_Ice is
    Stat        : Stage_Status := Running;
    Lvl         : Positive := 1;
    Max_Speed   : Float := 560.0;
+   Base_Speed  : Float := 340.0;
+   Base_W      : Float := 110.0;
+   Bells_Total : Natural := 0;
 
    function BX (C : Positive) return Float is (Left0 + Float (C - 1) * (BW + Gap));
    function BY (R : Positive) return Float is (Top0 + Float (R - 1) * (BH + Gap));
@@ -97,13 +100,24 @@ package body Stage_Ice is
       end loop;
       Balls (1).Active := True;
       Stuck := True;
-      Ball_Speed := Float'Max (320.0 + 20.0 * Float (Lvl), Ball_Speed - 60.0);
+      Ball_Speed := Float'Max (Base_Speed, Ball_Speed - 60.0);
    end Reset_Ball;
 
    procedure Start (Level : Positive) is
    begin
       Lvl := Positive'Min (Level, 4);
-      Max_Speed := 520.0 + 20.0 * Float (Lvl);
+      Max_Speed := (520.0 + 20.0 * Float (Lvl)) * Speed_Factor;
+      Base_Speed := (320.0 + 20.0 * Float (Lvl)) * Speed_Factor;
+      Base_W := (case Difficulty is when Easy => 135.0, when Normal => 110.0,
+                                    when Hard => 100.0);
+      Bells_Total := 0;
+      for R in 1 .. Rows loop
+         for C in 1 .. Cols loop
+            if Layouts (Lvl, R) (C) = 'b' then
+               Bells_Total := Bells_Total + 1;
+            end if;
+         end loop;
+      end loop;
       Left_Count := 0;
       for R in 1 .. Rows loop
          for C in 1 .. Cols loop
@@ -121,9 +135,9 @@ package body Stage_Ice is
          P.Active := False;
       end loop;
       Paddle_X := 400.0;
-      Paddle_W := 110.0;
+      Paddle_W := Base_W;
       Wide_T := 0.0;
-      Ball_Speed := 320.0 + 20.0 * Float (Lvl);
+      Ball_Speed := Base_Speed;
       Bells_Got := 0;
       T := 0.0;
       Reset_Ball;
@@ -147,6 +161,10 @@ package body Stage_Ice is
 
    function Goal_Text return String is
      ("Break all " & Img (Left_Count) & " ice blocks to set Comet free!");
+
+   function Perfect return Boolean is (Bells_Got >= Bells_Total);
+   function Perfect_Text return String is
+     ("Catch all " & Img (Bells_Total) & " bells");
 
    procedure Normalize (B : in out Ball) is
       L : Float := Sqrt (B.Vx * B.Vx + B.Vy * B.Vy);
@@ -306,7 +324,7 @@ package body Stage_Ice is
       if Wide_T > 0.0 then
          Wide_T := Wide_T - Dt;
       end if;
-      Paddle_W := Paddle_W + ((if Wide_T > 0.0 then 170.0 else 110.0) - Paddle_W)
+      Paddle_W := Paddle_W + ((if Wide_T > 0.0 then Base_W + 60.0 else Base_W) - Paddle_W)
         * Float'Min (1.0, Dt * 8.0);
       if Held (K_Left) then
          Move := Move - 1.0;
@@ -378,7 +396,7 @@ package body Stage_Ice is
                      Add_Score (1000);
                      Effects.Popup (P.X, P.Y - 20.0, "+1000");
                   when P_Wide =>
-                     Wide_T := 15.0;
+                     Wide_T := 15.0 * Time_Factor;
                      Effects.Popup (P.X, P.Y - 20.0, "BIG SLEIGH!", White);
                   when P_Multi =>
                      declare

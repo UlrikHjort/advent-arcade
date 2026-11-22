@@ -184,7 +184,7 @@ package body Stage_Rooftop is
       Goal_X := X + 220.0;
       Goal_Y := Y - Goal_H;
       Level_W := X + W;
-      Need := Natural'Max (8, (N_Gifts * (60 + 5 * Level)) / 100);
+      Need := Natural'Min (N_Gifts, Quota (Natural'Max (8, (N_Gifts * (60 + 5 * Level)) / 100)));
    end Generate;
 
    ---------------------------------------------------------------------
@@ -237,6 +237,10 @@ package body Stage_Rooftop is
 
    function Goal_Text return String is
      ("Collect " & Img (Need) & " presents, then reach the golden chimney!");
+
+   function Perfect return Boolean is (Collected = N_Gifts);
+   function Perfect_Text return String is
+     ("Collect all " & Img (N_Gifts) & " presents");
 
    procedure Die is
    begin
@@ -396,7 +400,7 @@ package body Stage_Rooftop is
             D : Snowman_Def renames Defs (I);
          begin
             if M.Alive then
-               M.X := M.X + M.Dir * (50.0 + 5.0 * Float (Theme)) * Dt;
+               M.X := M.X + M.Dir * (50.0 + 5.0 * Float (Theme)) * Speed_Factor * Dt;
                if M.X > D.Max_X then
                   M.Dir := -1.0;
                elsif M.X < D.Min_X then
@@ -405,7 +409,7 @@ package body Stage_Rooftop is
                if D.Thrower then
                   M.Throw_T := M.Throw_T - Dt;
                   if M.Throw_T <= 0.0 then
-                     M.Throw_T := 2.0 + Rnd;
+                     M.Throw_T := (2.0 + Rnd) / Speed_Factor;
                      if abs (PX - M.X) < 480.0 and then abs (PX - M.X) > 50.0 then
                         Throw (I);
                      end if;
