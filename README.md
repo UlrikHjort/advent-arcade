@@ -16,7 +16,7 @@ lights...):
 |--------------|-------------------|--------------------------------------------------------|----------------|
 | Rooftop Run  | Platformer        | Collect presents, reach the golden chimney             | 1, 7, 13, 19   |
 | Sleigh Dash  | Top-down racer    | Grab presents on a winding road before time runs out   | 2, 8, 14, 20   |
-| Chimney Drop | Delivery / bomber | Drop presents down chimneys, shoot balloons and bats   | 3, 9, 15, 21   |
+| Chimney Drop | Delivery / bomber | Drop presents down chimneys (not the smoking ones!)    | 3, 9, 15, 21   |
 | Cookie Maze  | Maze chase        | Eat every cookie; candy canes scare the frost sprites  | 4, 10, 16, 22  |
 | Ice Breaker  | Brick breaker     | Break the ice wall to free Comet the reindeer          | 5, 11, 17, 23  |
 | Sky Patrol   | Vertical shooter  | Catch bells, then battle Frostbite                     | 6, 12, 18, 24  |
@@ -91,8 +91,7 @@ install elsewhere.
 | Key                     | Action                                       |
 |-------------------------|----------------------------------------------|
 | Arrows / WASD           | Move / steer                                 |
-| Space / Z               | Jump, fire, launch, drop a present           |
-| X / C / Ctrl            | Fire forward in Chimney Drop (works as Space elsewhere) |
+| Space (or Z / X)        | Jump, fire, launch                           |
 | Up                      | Jump (Rooftop), accelerate (Sleigh)          |
 | Enter                   | Start / open the selected door               |
 | P                       | Pause                                        |
@@ -107,8 +106,8 @@ install elsewhere.
 
 Gamepads and joysticks work alongside the keyboard - several at once, and
 they can be plugged in while the game runs (Linux joystick devices
-`/dev/input/js0`-`js3`). Left stick or d-pad moves, A/Y is action
-(jump, fire, drop), B/X fires forward in Chimney Drop, **Start** is Enter/pause and **Back** is Esc. Axes that
+`/dev/input/js0`-`js3`). Left stick or d-pad moves, the face buttons are
+action/jump/fire, **Start** is Enter/pause and **Back** is Esc. Axes that
 rest at an extreme (pedals, analog triggers) are ignored, so a racing wheel
 steers nicely in Sleigh Dash without its pedals getting in the way.
 

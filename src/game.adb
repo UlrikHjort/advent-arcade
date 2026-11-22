@@ -89,7 +89,7 @@ package body Game is
       Sleigh  => (new String'("Race the sleigh along the winding forest road."),
                   new String'("LEFT/RIGHT steer   UP faster   DOWN brake")),
       Drop    => (new String'("Fly over the village and deliver presents by chimney."),
-                  new String'("SPACE drop   X fire   UP/DOWN altitude   LEFT/RIGHT speed")),
+                  new String'("SPACE drop   UP/DOWN altitude   LEFT/RIGHT speed")),
       Maze    => (new String'("Frost sprites haunt the gingerbread workshop."),
                   new String'("ARROWS/WASD move")),
       Breaker => (new String'("Comet the reindeer is frozen inside an ice wall."),
