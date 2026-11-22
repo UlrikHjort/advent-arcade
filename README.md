@@ -231,6 +231,13 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+## Acknowledgements
+
+This project was developed with the help of **Claude Opus 5.5**, an AI model
+by Anthropic, working together in Claude Code: from the game design and the
+nine games to the chiptune synthesizer, the carol arrangements, the
+hand-drawn Cairo graphics and the release packaging.
+
 ## License
 
 Save Christmas! is released under the [MIT License](LICENSE). The release
