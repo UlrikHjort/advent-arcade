@@ -683,6 +683,119 @@ package body Gfx is
       Circle (Cr, X, Y + 22.0 * S, 10.0 * S, Rgb (0.2, 0.1, 0.05));
    end Reindeer_Face;
 
+   --  Grumble, a grumpy holly troll: round, leafy and green.
+   procedure Grumble (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean) is
+      Stomp : constant Float := (if Throwing then abs (Sin (T * 30.0)) * 3.0 * S else 0.0);
+      Leaf  : constant Color := Rgb (0.1, 0.45, 0.15);
+      Skin_G  : constant Color := Rgb (0.3, 0.68, 0.25);
+      A     : Float;
+   begin
+      --  feet
+      Ellipse (Cr, X - 10.0 * S, Y - 3.0 * S - Stomp, 9.0 * S, 4.5 * S, Rgb (0.15, 0.35, 0.1));
+      Ellipse (Cr, X + 10.0 * S, Y - 3.0 * S, 9.0 * S, 4.5 * S, Rgb (0.15, 0.35, 0.1));
+      --  holly-leaf hair (spiky leaves around the top of the head)
+      for K in 0 .. 6 loop
+         A := 3.4 + Float (K) * 0.45;
+         Triangle (Cr, X + Cos (A) * 18.0 * S, Y - 32.0 * S + Sin (A) * 18.0 * S,
+                   X + Cos (A + 0.25) * 34.0 * S, Y - 32.0 * S + Sin (A + 0.25) * 34.0 * S,
+                   X + Cos (A + 0.4) * 18.0 * S, Y - 32.0 * S + Sin (A + 0.4) * 18.0 * S,
+                   Leaf);
+      end loop;
+      Circle (Cr, X - 8.0 * S, Y - 60.0 * S, 3.5 * S, Red);
+      Circle (Cr, X - 2.0 * S, Y - 62.0 * S, 3.5 * S, Red);
+      Circle (Cr, X - 5.0 * S, Y - 57.0 * S, 3.5 * S, Red);
+      --  round body
+      Circle (Cr, X, Y - 28.0 * S, 24.0 * S, Skin_G);
+      Ellipse (Cr, X, Y - 18.0 * S, 20.0 * S, 12.0 * S, Rgb (0.22, 0.55, 0.18, 0.7));
+      Ellipse (Cr, X - 9.0 * S, Y - 40.0 * S, 5.0 * S, 7.0 * S, Rgb (1.0, 1.0, 1.0, 0.25));
+      --  arms; one raised with a snowball when throwing
+      Line (Cr, X - 20.0 * S, Y - 26.0 * S, X - 30.0 * S, Y - 16.0 * S, 5.0 * S, Skin_G);
+      if Throwing then
+         Line (Cr, X + 20.0 * S, Y - 30.0 * S, X + 30.0 * S, Y - 48.0 * S, 5.0 * S, Skin_G);
+         Circle (Cr, X + 31.0 * S, Y - 53.0 * S, 6.0 * S, Snow);
+      else
+         Line (Cr, X + 20.0 * S, Y - 26.0 * S, X + 30.0 * S, Y - 16.0 * S, 5.0 * S, Skin_G);
+      end if;
+      --  grumpy face: bushy brows, red berry nose, frown
+      Ellipse (Cr, X - 8.0 * S, Y - 34.0 * S, 5.0 * S, 5.5 * S, White);
+      Ellipse (Cr, X + 8.0 * S, Y - 34.0 * S, 5.0 * S, 5.5 * S, White);
+      Circle (Cr, X - 7.0 * S, Y - 33.0 * S, 2.2 * S, Black);
+      Circle (Cr, X + 7.0 * S, Y - 33.0 * S, 2.2 * S, Black);
+      Line (Cr, X - 15.0 * S, Y - 44.0 * S, X - 3.0 * S, Y - 39.0 * S, 3.5 * S,
+            Rgb (0.1, 0.25, 0.05));
+      Line (Cr, X + 15.0 * S, Y - 44.0 * S, X + 3.0 * S, Y - 39.0 * S, 3.5 * S,
+            Rgb (0.1, 0.25, 0.05));
+      Circle (Cr, X, Y - 26.0 * S, 6.0 * S, Rgb (0.85, 0.1, 0.12));
+      Circle (Cr, X - 2.0 * S, Y - 28.0 * S, 1.8 * S, Rgb (1.0, 0.6, 0.6));
+      Line (Cr, X - 8.0 * S, Y - 14.0 * S, X, Y - 17.0 * S, 2.0 * S, Rgb (0.1, 0.25, 0.05));
+      Line (Cr, X, Y - 17.0 * S, X + 8.0 * S, Y - 14.0 * S, 2.0 * S, Rgb (0.1, 0.25, 0.05));
+   end Grumble;
+
+   --  Krampus from Alpine folklore, drawn cartoon style: shaggy, horned,
+   --  with a long tongue and a rattling chain.
+   procedure Krampus (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean) is
+      Fur   : constant Color := Rgb (0.35, 0.2, 0.1);
+      Light : constant Color := Rgb (0.55, 0.35, 0.2);
+      Horn  : constant Color := Rgb (0.9, 0.85, 0.7);
+      Shake : constant Float := (if Throwing then Sin (T * 40.0) * 2.0 * S else 0.0);
+   begin
+      --  hooves and shaggy legs
+      Rect (Cr, X - 12.0 * S, Y - 14.0 * S, 8.0 * S, 12.0 * S, Fur);
+      Rect (Cr, X + 4.0 * S, Y - 14.0 * S, 8.0 * S, 12.0 * S, Fur);
+      Ellipse (Cr, X - 8.0 * S, Y - 2.0 * S, 6.0 * S, 3.0 * S, Black);
+      Ellipse (Cr, X + 8.0 * S, Y - 2.0 * S, 6.0 * S, 3.0 * S, Black);
+      --  shaggy body with fur tufts
+      Ellipse (Cr, X, Y - 28.0 * S, 19.0 * S, 18.0 * S, Fur);
+      for K in 0 .. 5 loop
+         declare
+            Tx : constant Float := X - 17.0 * S + Float (K) * 6.8 * S;
+         begin
+            Triangle (Cr, Tx - 4.0 * S, Y - 14.0 * S, Tx + 4.0 * S, Y - 14.0 * S,
+                      Tx, Y - 8.0 * S, Fur);
+         end;
+      end loop;
+      --  chain across the chest
+      for K in 0 .. 4 loop
+         Ring (Cr, X - 14.0 * S + Float (K) * 7.0 * S + Shake,
+               Y - 34.0 * S + Float (K) * 3.5 * S, 3.0 * S, 1.5 * S, Grey);
+      end loop;
+      --  arms
+      Line (Cr, X - 17.0 * S, Y - 32.0 * S, X - 27.0 * S, Y - 20.0 * S, 6.0 * S, Fur);
+      if Throwing then
+         Line (Cr, X + 17.0 * S, Y - 34.0 * S, X + 27.0 * S, Y - 52.0 * S, 6.0 * S, Fur);
+         Circle (Cr, X + 28.0 * S, Y - 58.0 * S, 7.0 * S, Snow);
+      else
+         Line (Cr, X + 17.0 * S, Y - 32.0 * S, X + 27.0 * S, Y - 20.0 * S, 6.0 * S, Fur);
+      end if;
+      --  horns curling outwards
+      Triangle (Cr, X - 9.0 * S, Y - 58.0 * S, X - 3.0 * S, Y - 60.0 * S,
+                X - 20.0 * S, Y - 78.0 * S, Horn);
+      Triangle (Cr, X - 20.0 * S, Y - 78.0 * S, X - 16.0 * S, Y - 74.0 * S,
+                X - 26.0 * S, Y - 72.0 * S, Horn);
+      Triangle (Cr, X + 9.0 * S, Y - 58.0 * S, X + 3.0 * S, Y - 60.0 * S,
+                X + 20.0 * S, Y - 78.0 * S, Horn);
+      Triangle (Cr, X + 20.0 * S, Y - 78.0 * S, X + 16.0 * S, Y - 74.0 * S,
+                X + 26.0 * S, Y - 72.0 * S, Horn);
+      --  head with pointed ears
+      Triangle (Cr, X - 12.0 * S, Y - 54.0 * S, X - 24.0 * S, Y - 58.0 * S,
+                X - 12.0 * S, Y - 47.0 * S, Light);
+      Triangle (Cr, X + 12.0 * S, Y - 54.0 * S, X + 24.0 * S, Y - 58.0 * S,
+                X + 12.0 * S, Y - 47.0 * S, Light);
+      Circle (Cr, X, Y - 50.0 * S, 13.0 * S, Light);
+      --  big cartoon eyes, a cheeky grin and a long tongue
+      Circle (Cr, X - 5.0 * S, Y - 53.0 * S, 4.5 * S, Rgb (1.0, 0.85, 0.2));
+      Circle (Cr, X + 5.0 * S, Y - 53.0 * S, 4.5 * S, Rgb (1.0, 0.85, 0.2));
+      Circle (Cr, X - 4.5 * S, Y - 53.0 * S, 2.0 * S, Black);
+      Circle (Cr, X + 5.5 * S, Y - 53.0 * S, 2.0 * S, Black);
+      Ellipse (Cr, X, Y - 43.0 * S, 7.0 * S, 3.0 * S, Rgb (0.25, 0.05, 0.05));
+      Triangle (Cr, X - 5.0 * S, Y - 45.0 * S, X - 3.0 * S, Y - 45.0 * S,
+                X - 4.0 * S, Y - 42.0 * S, White);
+      Triangle (Cr, X + 3.0 * S, Y - 45.0 * S, X + 5.0 * S, Y - 45.0 * S,
+                X + 4.0 * S, Y - 42.0 * S, White);
+      Ellipse (Cr, X + 2.0 * S, Y - 37.0 * S + Abs (Sin (T * 4.0)) * 2.0 * S,
+               3.0 * S, 6.0 * S, Rgb (0.9, 0.25, 0.35));
+   end Krampus;
+
    procedure Moon (Cr : Ctx; X, Y, R : Float) is
    begin
       Glow (Cr, X, Y, R * 2.2, Rgb (1.0, 1.0, 0.8, 0.25));

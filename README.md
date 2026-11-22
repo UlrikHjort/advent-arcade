@@ -23,8 +23,13 @@ blizzard, northern lights...):
 | Ice Breaker  | Brick breaker      | Break the ice wall to free Comet the reindeer         | 6, 10, 17       |
 | Sky Patrol   | Vertical shooter   | Catch bells, then battle Frostbite                    | 7, 12, 18, 24   |
 
-In **Tree Climb**, Frostbite sits at the top of a giant Christmas tree and
-rolls snowballs down its sloping branches. They grow as they roll, sometimes
+In **Tree Climb**, a villain sits at the top of a giant Christmas tree and
+rolls snowballs down its sloping branches - each with his own trick:
+**Frostbite** (days 4 and 22) rolls plain snowballs and, on the last day,
+fast ice balls; **Grumble** the grumpy holly troll (day 9) throws bouncing
+snowballs, so jumps must be timed; and **Krampus** from Alpine folklore
+(day 16) rolls big snowballs, often two at a time, that take the ladders
+much more often. They grow as they roll, sometimes
 take a ladder down, and melt in the fireplace at the bottom. Jump over them
 (+100), collect the ornaments, grab a candy-cane hammer to smash snowballs
 for a while (no climbing or jumping meanwhile), and put the star on top of

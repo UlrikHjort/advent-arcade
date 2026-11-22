@@ -79,6 +79,9 @@ package Gfx is
    procedure Ice_Mine (Cr : Ctx; X, Y, R, T : Float; Hurt : Boolean);
    procedure Frostbite (Cr : Ctx; X, Y, S, T : Float; Hurt : Boolean);
    procedure Reindeer_Face (Cr : Ctx; X, Y, S : Float; Happy : Boolean);
+   procedure Grumble (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean);
+   procedure Krampus (Cr : Ctx; X, Y, S, T : Float; Throwing : Boolean);
+   --  X, Y = between the feet; about 62 * S pixels tall
    procedure Moon (Cr : Ctx; X, Y, R : Float);
    procedure Item_Icon (Cr : Ctx; Index : Positive; X, Y, S : Float;
                         Owned : Boolean := True);

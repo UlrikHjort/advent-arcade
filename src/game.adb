@@ -91,7 +91,7 @@ package body Game is
                   new String'("LEFT/RIGHT steer   UP faster   DOWN brake")),
       Drop    => (new String'("Fly over the village and deliver presents by chimney."),
                   new String'("SPACE drop   UP/DOWN altitude   LEFT/RIGHT speed")),
-      Climb   => (new String'("Frostbite rolls snowballs down the giant Christmas tree."),
+      Climb   => (new String'("Climb the giant Christmas tree and put the star on top."),
                   new String'("ARROWS move   UP/DOWN climb   SPACE jump   candy cane smashes")),
       Maze    => (new String'("Frost sprites haunt the gingerbread workshop."),
                   new String'("ARROWS/WASD move")),

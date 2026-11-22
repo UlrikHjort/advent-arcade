@@ -1,7 +1,10 @@
 --  Tree Climb - a single screen climbing platformer up a giant Christmas
---  tree. Frostbite sits at the top rolling snowballs down the sloping
+--  tree. A villain sits at the top rolling snowballs down the sloping
 --  branches; Santa jumps over them, climbs the candy-cane ladders and puts
---  the star on top of the tree.
+--  the star on top of the tree. Each villain has his own trick:
+--    Frostbite - plain snowballs (ice balls on the last day)
+--    Grumble   - bouncing snowballs
+--    Krampus   - big snowballs, often two at a time, that love ladders
 with Ada.Numerics.Elementary_Functions; use Ada.Numerics.Elementary_Functions;
 with Gfx;     use Gfx;
 with Input;   use Input;
@@ -29,6 +32,9 @@ package body Stage_Climb is
    subtype Branch_Idx is Natural range 0 .. Max_Branch;
 
    Lvl  : Positive := 1;
+
+   type Villain is (Frostbite_V, Grumble_V, Krampus_V);
+   Vil  : Villain := Frostbite_V;
    Top  : Branch_Idx := 5;
    Gap  : Float := 90.0;
 
@@ -242,6 +248,8 @@ package body Stage_Climb is
    procedure Start (Level : Positive) is
    begin
       Lvl := Positive'Min (Level, 4);
+      Vil := (case Lvl is when 2 => Grumble_V, when 3 => Krampus_V,
+                          when others => Frostbite_V);
       Build (Lvl);
       Got_Orn := 0;
       Bonus := 2000 + 1000 * Lvl;
@@ -264,7 +272,10 @@ package body Stage_Climb is
      ("Ornaments " & Img (Got_Orn) & "/" & Img (N_Orn) & "   Bonus " & Img (Bonus));
 
    function Goal_Text return String is
-     ("Climb to the top and put the star on the tree - jump the snowballs!");
+     (case Vil is
+         when Frostbite_V => "Frostbite rolls snowballs down - jump them and reach the star!",
+         when Grumble_V   => "Grumble the holly troll throws BOUNCING snowballs - time your jumps!",
+         when Krampus_V   => "Krampus rolls big snowballs, two at a time - and they love ladders!");
 
    function Perfect return Boolean is (Got_Orn = N_Orn);
    function Perfect_Text return String is
@@ -299,7 +310,13 @@ package body Stage_Climb is
    end Spawn_Ball;
 
    function Radius (B : Ball) return Float is
-     (if B.Fast then 8.0 else 9.0 + Float'Min (5.0, B.Dist / 300.0));
+     (if B.Fast then 8.0
+      else 9.0 + Float'Min (5.0, B.Dist / 300.0) + (if Vil = Krampus_V then 3.0 else 0.0));
+
+   --  Grumble's snowballs hop along as they roll.
+   function Hop (B : Ball) return Float is
+     (if Vil = Grumble_V and then B.State = Roll and then B.B > 0
+      then abs (Sin (B.Dist / 38.0)) * 18.0 else 0.0);
 
    procedure Update_Player (Dt : Float) is
       Move  : Float := 0.0;
@@ -434,7 +451,7 @@ package body Stage_Climb is
                      for L of Ladders (1 .. N_Ladders) loop
                         if L.G + 1 = B.B
                           and then (Old_X - L.X) * (B.X - L.X) <= 0.0
-                          and then Rnd < Ladder_P (Lvl)
+                          and then Rnd < Ladder_P (Lvl) + (if Vil = Krampus_V then 0.25 else 0.0)
                         then
                            B.State := Down_Ladder;
                            B.X := L.X;
@@ -471,7 +488,9 @@ package body Stage_Climb is
             --  meet Santa
             if B.Active and then Stat = Running then
                R := Radius (B);
-               if abs (B.X - PX) < R + 9.0 and then abs ((B.Y - R) - (PY - 20.0)) < R + 17.0 then
+               if abs (B.X - PX) < R + 9.0
+                 and then abs ((B.Y - Hop (B) - R) - (PY - 20.0)) < R + 17.0
+               then
                   if Hammer_T > 0.0 then
                      B.Active := False;
                      Add_Score (300);
@@ -482,7 +501,7 @@ package body Stage_Climb is
                      Die;
                   end if;
                elsif not B.Scored and then P_State = In_Air
-                 and then abs (B.X - PX) < 14.0 and then PY < B.Y - 2.0 * R
+                 and then abs (B.X - PX) < 14.0 and then PY < B.Y - Hop (B) - 2.0 * R
                  and then B.State = Roll
                then
                   B.Scored := True;
@@ -578,6 +597,9 @@ package body Stage_Climb is
       if Spawn_T <= 0.0 then
          Spawn_Ball;
          Spawn_T := Intervals (Lvl) / Speed_Factor * Rnd (0.7, 1.3);
+         if Vil = Krampus_V and then Rnd < 0.35 then
+            Spawn_T := 0.45;   --  a quick second snowball
+         end if;
       end if;
 
       Update_Player (Dt);
@@ -724,8 +746,15 @@ package body Stage_Climb is
       Circle (Cr, 160.0, Base (Top) - 9.0, 9.0, Snow);
       Circle (Cr, 178.0, Base (Top) - 9.0, 9.0, Snow);
       Circle (Cr, 169.0, Base (Top) - 24.0, 9.0, Snow);
-      Frostbite (Cr, Boss_X, Base (Top) - 32.0 - (if Throw_Anim > 0.0 then 6.0 else 0.0),
-                 0.42, T, False);
+      case Vil is
+         when Frostbite_V =>
+            Frostbite (Cr, Boss_X, Base (Top) - 32.0 - (if Throw_Anim > 0.0 then 6.0 else 0.0),
+                       0.42, T, False);
+         when Grumble_V =>
+            Grumble (Cr, Boss_X, Base (Top), 0.85, T, Throw_Anim > 0.0);
+         when Krampus_V =>
+            Krampus (Cr, Boss_X, Base (Top), 0.8, T, Throw_Anim > 0.0);
+      end case;
       Glow (Cr, Star_X, Base (Top) - 32.0, 40.0, Rgb (1.0, 0.85, 0.3, 0.5));
       Star (Cr, Star_X, Base (Top) - 32.0 + Sin (T * 3.0) * 3.0, 17.0, 7.0, 5, T * 0.7, Gold);
 
@@ -734,11 +763,15 @@ package body Stage_Climb is
             declare
                R : constant Float := Radius (B);
                A : constant Float := B.Dist / R;
+               Y : constant Float := B.Y - Hop (B);
             begin
-               Circle (Cr, B.X, B.Y - R, R, (if B.Fast then Ice else Snow));
-               Circle (Cr, B.X + R * 0.25, B.Y - R * 0.75, R * 0.55,
+               if Hop (B) > 2.0 then
+                  Ellipse (Cr, B.X, B.Y - 1.0, R * 0.8, 2.5, Rgb (0.0, 0.0, 0.0, 0.25));
+               end if;
+               Circle (Cr, B.X, Y - R, R, (if B.Fast then Ice else Snow));
+               Circle (Cr, B.X + R * 0.25, Y - R * 0.75, R * 0.55,
                        Rgb (0.8, 0.85, 0.95, 0.6));
-               Circle (Cr, B.X + R * 0.55 * Cos (A), B.Y - R + R * 0.55 * Sin (A),
+               Circle (Cr, B.X + R * 0.55 * Cos (A), Y - R + R * 0.55 * Sin (A),
                        R * 0.18, Rgb (0.6, 0.65, 0.8));
             end;
          end if;
