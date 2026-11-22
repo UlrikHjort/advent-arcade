@@ -1,5 +1,7 @@
 # Save Christmas! 🎄
 
+![Save Christmas! - an arcade advent calendar written in Ada](assets/social-preview.png)
+
 A festive arcade game written in **Ada** with **GtkAda** (GTK 3 + Cairo),
 developed with the help of Claude Opus 5.5 (see [Acknowledgements](#acknowledgements)).
 
@@ -126,6 +128,10 @@ make                # build bin/xmas_arcade
 make install        # install for your user, with an applications-menu entry
 make uninstall
 ```
+
+The GitHub social preview (`assets/social-preview.png`, 1280x640) is drawn
+by the game itself; regenerate it after changing the graphics with
+`bin/xmas_arcade --write-preview assets/social-preview.png`.
 
 `make dist` builds the same release tarball as the download (in `dist/`),
 and `make reset` deletes your own saved progress, high score and settings -

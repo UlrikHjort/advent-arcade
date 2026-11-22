@@ -135,6 +135,19 @@ package body App is
       Surface_Destroy (Surf);
    end Write_Icon;
 
+   procedure Write_Preview (Path : String) is
+      Surf : constant Cairo_Surface :=
+        Cairo.Image_Surface.Create (Cairo.Image_Surface.Cairo_Format_ARGB32, 1280, 640);
+      Cr   : constant Cairo_Context := Create (Surf);
+      St   : Cairo_Status;
+      pragma Unreferenced (St);
+   begin
+      Game.Draw_Preview (Cr);
+      Destroy (Cr);
+      St := Cairo.Png.Write_To_Png (Surf, Path);
+      Surface_Destroy (Surf);
+   end Write_Preview;
+
    procedure Run is
       Id   : G_Source_Id;
       pragma Unreferenced (Id);
