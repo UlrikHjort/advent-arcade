@@ -1,6 +1,7 @@
 # Save Christmas! 🎄
 
-A festive arcade game written in **Ada** with **GtkAda** (GTK 3 + Cairo).
+A festive arcade game written in **Ada** with **GtkAda** (GTK 3 + Cairo),
+developed with the help of Claude Opus 5.5 (see [Acknowledgements](#acknowledgements)).
 
 Frostbite the Ice Goblin has frozen Santa's advent calendar - and with it,
 Christmas! This is an **arcade advent calendar**: 24 doors, one for every day
