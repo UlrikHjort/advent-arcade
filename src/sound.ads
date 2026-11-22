@@ -7,11 +7,11 @@ package Sound is
      (Jump, Pickup, Stomp, Throw, Shoot, Explode, Big_Explode, Hurt, Crash,
       Slip, Power, Bell, Brick, Ice_Crack, Bounce, Launch, Chomp, Eat_Sprite,
       Boss_Hit, Clear, Extra_Life, Menu, Pause, Deliver, Splat, Locked,
-      Door_Open, Hop, Splash);
+      Door_Open, Hop, Splash, Swoop, Free_Toy);
 
    type Tune is
      (Silence, Title, Rooftop, Sleigh, Sky, Boss, Maze, Ice, Drop, Climb, Crossing,
-      Victory,
+      Rescue, Victory,
       Game_Over);
 
    procedure Init;       --  start the audio task (safe to call once)

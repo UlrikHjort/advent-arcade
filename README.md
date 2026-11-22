@@ -8,20 +8,21 @@ from December 1st to 24th. Each door unlocks on its date and stays playable
 afterwards, so you can go back and beat your best score. On Christmas Eve you
 face Frostbite one last time.
 
-The 24 days rotate through eight games, each played three times and
-getting harder each time, with its own layouts and themes (night, dusk,
-blizzard, northern lights...):
+The 24 days rotate through nine games, getting harder each time they come
+back, with their own layouts and themes (night, dusk, blizzard, northern
+lights...):
 
-| Game         | Style               | Goal                                                     | Days         |
-|--------------|---------------------|----------------------------------------------------------|--------------|
-| Rooftop Run  | Platformer          | Collect presents, reach the golden chimney               | 1, 10, 17    |
-| Sleigh Dash  | Top-down racer      | Grab presents on a winding road before time runs out     | 2, 13, 22    |
-| Chimney Drop | Delivery / bomber   | Drop presents down chimneys (not the smoking ones!)      | 3, 15, 21    |
-| Tree Climb   | Climbing platformer | Climb the tree past the snowballs, place the star        | 4, 11, 18    |
-| Elf Crossing | Road & river crossing | Hop an elf with presents over the road and icy river into Santa's sleigh | 5, 9, 20 |
-| Cookie Maze  | Maze chase          | Eat every cookie; candy canes scare the frost sprites    | 6, 12, 23    |
-| Ice Breaker  | Brick breaker       | Break the ice wall to free Comet the reindeer            | 7, 16, 19    |
-| Sky Patrol   | Vertical shooter    | Catch bells, then battle Frostbite                       | 8, 14, 24    |
+| Game         | Style                  | Goal                                                     | Days        |
+|--------------|------------------------|----------------------------------------------------------|-------------|
+| Rooftop Run  | Platformer             | Collect presents, reach the golden chimney               | 1, 13, 17   |
+| Sleigh Dash  | Top-down racer         | Grab presents on a winding road before time runs out     | 2, 16       |
+| Chimney Drop | Delivery / bomber      | Drop presents down chimneys (not the smoking ones!)      | 3, 21       |
+| Tree Climb   | Climbing platformer    | Climb the tree past the snowballs, place the star        | 4, 11, 18   |
+| Elf Crossing | Road & river crossing  | Hop an elf with presents over the road and icy river     | 5, 10, 20   |
+| Cookie Maze  | Maze chase             | Eat every cookie; candy canes scare the frost sprites    | 6, 15, 23   |
+| Toy Rescue   | Formation shooter      | Thaw the frozen toys and catch the presents they become  | 7, 12, 22   |
+| Ice Breaker  | Brick breaker          | Break the ice wall to free Comet the reindeer            | 9, 19       |
+| Sky Patrol   | Vertical shooter       | Catch bells, then battle Frostbite                       | 8, 14, 24   |
 
 In **Tree Climb**, a villain sits at the top of a giant Christmas tree and
 rolls snowballs down its sloping branches - each with his own trick:
@@ -41,6 +42,13 @@ toboggans) and a half-frozen river, riding logs and ice floes, then hops
 into Santa's sleigh as it glides along the far bank - miss it and you fall
 in. Cracked floes sink for a moment, and each trip has a time limit.
 Candy canes on the median and sidewalk are worth grabbing.
+
+In **Toy Rescue**, Frostbite has frozen the workshop toys - tin soldiers,
+rocking horses, teddy bears and toy planes, guarded by ice crystals that
+take two hits. They hover in a swaying formation and break off to swoop at
+Santa's toy-cannon sled, dropping icicles. Every snowball hit thaws a toy
+back into a present that floats down; catch them for bonus points (and the
+third star). Two or three waves per day.
 
 ### Players, difficulty and stars
 
@@ -149,6 +157,7 @@ genre has its own 8-bit arrangement of a public domain carol:
 | Ice Breaker     | Good King Wenceslas                    |
 | Tree Climb      | O Come, All Ye Faithful                |
 | Elf Crossing    | Ding Dong Merrily on High              |
+| Toy Rescue      | We Three Kings                         |
 | Sky Patrol      | God Rest Ye Merry Gentlemen            |
 | Boss fight      | original minor-key boss theme          |
 | Victory         | Joy to the World                       |
@@ -182,6 +191,7 @@ src/
   stage_drop.*      chimney drop
   stage_climb.*     tree climb (branch/ladder layouts, three villains)
   stage_crossing.*  elf crossing (road and river lanes, cracking floes)
+  stage_rescue.*    toy rescue (formation, swooping dives, waves)
   stage_maze.*      maze chase (four maze layouts)
   stage_ice.*       brick breaker (four brick layouts)
   stage_sky.*       shooter + Frostbite boss

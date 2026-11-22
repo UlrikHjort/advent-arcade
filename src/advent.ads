@@ -9,7 +9,8 @@ package Advent is
    subtype Level_Num is Integer range 1 .. 4;
    subtype Star_Count is Natural range 0 .. 3;
 
-   type Genre is (Rooftop, Sleigh, Drop, Climb, Crossing, Maze, Breaker, Sky);
+   type Genre is (Rooftop, Sleigh, Drop, Climb, Crossing, Maze, Breaker,
+                  Rescue, Sky);
 
    function Genre_Of (D : Day_Num) return Genre;
    function Level_Of (D : Day_Num) return Level_Num;

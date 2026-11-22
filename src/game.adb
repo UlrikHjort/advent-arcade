@@ -11,6 +11,7 @@ with Stage_Sleigh;
 with Stage_Drop;
 with Stage_Climb;
 with Stage_Crossing;
+with Stage_Rescue;
 with Stage_Maze;
 with Stage_Ice;
 with Stage_Sky;
@@ -100,6 +101,8 @@ package body Game is
                   new String'("ARROWS/WASD move")),
       Breaker => (new String'("Comet the reindeer is frozen inside an ice wall."),
                   new String'("LEFT/RIGHT move   SPACE launch the snowball")),
+      Rescue  => (new String'("Frostbite froze the workshop toys - free them with snowballs!"),
+                  new String'("LEFT/RIGHT move   hold SPACE to fire   catch the presents")),
       Sky     => (new String'("Frostbite's goblin drones fill the night sky."),
                   new String'("ARROWS move   hold SPACE to fire candy canes")));
 
@@ -141,6 +144,7 @@ package body Game is
    Genre_Tune : constant array (Genre) of Sound.Tune :=
      (Rooftop => Sound.Rooftop, Sleigh => Sound.Sleigh, Drop => Sound.Drop,
       Climb => Sound.Climb, Crossing => Sound.Crossing,
+      Rescue => Sound.Rescue,
       Maze => Sound.Maze, Breaker => Sound.Ice, Sky => Sound.Sky);
 
    Diff_Names : constant array (Difficulty_T) of Str :=
@@ -153,7 +157,7 @@ package body Game is
    type Badge is (First_Door, First_Week, Halfway, Star_Collector,
                   Frostbite_Fled, Christmas_Saved, All_Doors, Perfectionist,
                   Champ_Rooftop, Champ_Sleigh, Champ_Drop, Champ_Climb,
-                  Champ_Crossing, Champ_Maze,
+                  Champ_Crossing, Champ_Maze, Champ_Rescue,
                   Champ_Breaker, Champ_Sky);
 
    function Genre_Champion (Gn : Genre) return Boolean is
@@ -183,6 +187,7 @@ package body Game is
          when Champ_Drop      => Genre_Champion (Drop),
          when Champ_Climb     => Genre_Champion (Climb),
          when Champ_Crossing  => Genre_Champion (Crossing),
+         when Champ_Rescue    => Genre_Champion (Rescue),
          when Champ_Maze      => Genre_Champion (Maze),
          when Champ_Breaker   => Genre_Champion (Breaker),
          when Champ_Sky       => Genre_Champion (Sky));
@@ -202,6 +207,7 @@ package body Game is
          when Champ_Drop      => "Delivery Champion",
          when Champ_Climb     => "Climbing Champion",
          when Champ_Crossing  => "Crossing Champion",
+         when Champ_Rescue    => "Rescue Champion",
          when Champ_Maze      => "Maze Champion",
          when Champ_Breaker   => "Ice Champion",
          when Champ_Sky       => "Sky Champion");
@@ -233,6 +239,7 @@ package body Game is
          when Drop    => Stage_Drop.Start (L);
          when Climb   => Stage_Climb.Start (L);
          when Crossing => Stage_Crossing.Start (L);
+         when Rescue  => Stage_Rescue.Start (L);
          when Maze    => Stage_Maze.Start (L);
          when Breaker => Stage_Ice.Start (L);
          when Sky     => Stage_Sky.Start (L);
@@ -247,6 +254,7 @@ package body Game is
          when Drop    => Stage_Drop.Respawn;
          when Climb   => Stage_Climb.Respawn;
          when Crossing => Stage_Crossing.Respawn;
+         when Rescue  => Stage_Rescue.Respawn;
          when Maze    => Stage_Maze.Respawn;
          when Breaker => Stage_Ice.Respawn;
          when Sky     => Stage_Sky.Respawn;
@@ -261,6 +269,7 @@ package body Game is
          when Drop    => Stage_Drop.Update (Dt);
          when Climb   => Stage_Climb.Update (Dt);
          when Crossing => Stage_Crossing.Update (Dt);
+         when Rescue  => Stage_Rescue.Update (Dt);
          when Maze    => Stage_Maze.Update (Dt);
          when Breaker => Stage_Ice.Update (Dt);
          when Sky     => Stage_Sky.Update (Dt);
@@ -275,6 +284,7 @@ package body Game is
          when Drop    => Stage_Drop.Draw (Cr);
          when Climb   => Stage_Climb.Draw (Cr);
          when Crossing => Stage_Crossing.Draw (Cr);
+         when Rescue  => Stage_Rescue.Draw (Cr);
          when Maze    => Stage_Maze.Draw (Cr);
          when Breaker => Stage_Ice.Draw (Cr);
          when Sky     => Stage_Sky.Draw (Cr);
@@ -288,6 +298,7 @@ package body Game is
          when Drop    => Stage_Drop.Status,
          when Climb   => Stage_Climb.Status,
          when Crossing => Stage_Crossing.Status,
+         when Rescue  => Stage_Rescue.Status,
          when Maze    => Stage_Maze.Status,
          when Breaker => Stage_Ice.Status,
          when Sky     => Stage_Sky.Status);
@@ -299,6 +310,7 @@ package body Game is
          when Drop    => Stage_Drop.Progress,
          when Climb   => Stage_Climb.Progress,
          when Crossing => Stage_Crossing.Progress,
+         when Rescue  => Stage_Rescue.Progress,
          when Maze    => Stage_Maze.Progress,
          when Breaker => Stage_Ice.Progress,
          when Sky     => Stage_Sky.Progress);
@@ -310,6 +322,7 @@ package body Game is
          when Drop    => Stage_Drop.Goal_Text,
          when Climb   => Stage_Climb.Goal_Text,
          when Crossing => Stage_Crossing.Goal_Text,
+         when Rescue  => Stage_Rescue.Goal_Text,
          when Maze    => Stage_Maze.Goal_Text,
          when Breaker => Stage_Ice.Goal_Text,
          when Sky     => Stage_Sky.Goal_Text);
@@ -321,6 +334,7 @@ package body Game is
          when Drop    => Stage_Drop.Perfect,
          when Climb   => Stage_Climb.Perfect,
          when Crossing => Stage_Crossing.Perfect,
+         when Rescue  => Stage_Rescue.Perfect,
          when Maze    => Stage_Maze.Perfect,
          when Breaker => Stage_Ice.Perfect,
          when Sky     => Stage_Sky.Perfect);
@@ -332,6 +346,7 @@ package body Game is
          when Drop    => Stage_Drop.Perfect_Text,
          when Climb   => Stage_Climb.Perfect_Text,
          when Crossing => Stage_Crossing.Perfect_Text,
+         when Rescue  => Stage_Rescue.Perfect_Text,
          when Maze    => Stage_Maze.Perfect_Text,
          when Breaker => Stage_Ice.Perfect_Text,
          when Sky     => Stage_Sky.Perfect_Text);
@@ -832,6 +847,16 @@ package body Game is
             Round_Rect (Cr, X - 18.0 * K, Y - 14.0 * K, 36.0 * K, 30.0 * K, 5.0 * K,
                         Rgb (0.6, 0.85, 1.0, 0.8));
             Reindeer_Face (Cr, X, Y + 6.0 * K, 0.17 * K, False);
+         when Rescue =>
+            Circle (Cr, X - 7.0 * K, Y - 12.0 * K, 4.0 * K, Rgb (0.6, 0.38, 0.18));
+            Circle (Cr, X + 7.0 * K, Y - 12.0 * K, 4.0 * K, Rgb (0.6, 0.38, 0.18));
+            Circle (Cr, X, Y - 5.0 * K, 9.0 * K, Rgb (0.6, 0.38, 0.18));
+            Circle (Cr, X - 3.0 * K, Y - 7.0 * K, 1.3 * K, Black);
+            Circle (Cr, X + 3.0 * K, Y - 7.0 * K, 1.3 * K, Black);
+            Round_Rect (Cr, X - 14.0 * K, Y - 20.0 * K, 28.0 * K, 26.0 * K, 7.0 * K,
+                        Rgb (0.6, 0.85, 1.0, 0.45));
+            Round_Rect (Cr, X - 12.0 * K, Y + 8.0 * K, 24.0 * K, 8.0 * K, 3.0 * K, Red);
+            Round_Rect (Cr, X - 2.0 * K, Y + 2.0 * K, 4.0 * K, 8.0 * K, 2.0 * K, White);
          when Sky =>
             Bell (Cr, X - 8.0 * K, Y, 10.0 * K, -0.3);
             Star (Cr, X + 11.0 * K, Y - 6.0 * K, 9.0 * K, 4.0 * K, 5, 0.0, Gold);
@@ -888,7 +913,7 @@ package body Game is
       Text_Outlined (Cr, "An arcade advent calendar - a new door every day in December",
                      400.0, 288.0, 19.0, Gold);
       for Gn in Genre loop
-         Genre_Icon (Cr, Gn, 85.0 + Float (Genre'Pos (Gn)) * 90.0,
+         Genre_Icon (Cr, Gn, 40.0 + Float (Genre'Pos (Gn)) * 90.0,
                      340.0 + Sin (T * 2.0 + Float (Genre'Pos (Gn))) * 4.0, 38.0);
       end loop;
       if Sin (T * 5.0) > -0.3 then
@@ -982,7 +1007,7 @@ package body Game is
          Text_Outlined (Cr, Lines (I).all, 400.0, 260.0 + Float (I) * 30.0, 19.0, White);
       end loop;
       for Gn in Genre loop
-         Genre_Icon (Cr, Gn, 85.0 + Float (Genre'Pos (Gn)) * 90.0, 505.0, 36.0);
+         Genre_Icon (Cr, Gn, 40.0 + Float (Genre'Pos (Gn)) * 90.0, 505.0, 36.0);
       end loop;
       if Timer > 0.5 and then Sin (T * 5.0) > -0.3 then
          Text_Outlined (Cr, "PRESS ENTER", 400.0, 575.0, 22.0, Gold);
@@ -1177,7 +1202,7 @@ package body Game is
       T : constant Float := Session.Clock;
       Ornament : constant array (Genre) of Color :=
         (Red, Rgb (0.2, 0.5, 1.0), Green, Gold, Rgb (1.0, 0.45, 0.65),
-         Rgb (0.9, 0.55, 0.2), Ice, Rgb (0.75, 0.4, 0.95));
+         Rgb (0.9, 0.55, 0.2), Ice, Rgb (0.95, 0.95, 0.95), Rgb (0.75, 0.4, 0.95));
       Slot : Natural;
       Y, X : Float;
       D    : Day_Num;
@@ -1194,7 +1219,7 @@ package body Game is
 
       --  the shelf: one row per genre, one ornament per level
       for Gn in Genre loop
-         Y := 124.0 + Float (Genre'Pos (Gn)) * 56.0;
+         Y := 122.0 + Float (Genre'Pos (Gn)) * 50.0;
          Round_Rect (Cr, 24.0, Y + 26.0, 470.0, 8.0, 3.0, Rgb (0.45, 0.28, 0.14));
          Genre_Icon (Cr, Gn, 52.0, Y + 2.0, 26.0);
          Text (Cr, Genre_Name (Gn), 74.0, Y + 8.0, 13.0, White);
@@ -1206,7 +1231,7 @@ package body Game is
             D := Day_I;
             X := 230.0 + Float (Slot) * 68.0;
             Slot := Slot + 1;
-            Line (Cr, X, Y - 26.0, X, Y - 12.0, 1.0, Grey);
+            Line (Cr, X, Y - 20.0, X, Y - 12.0, 1.0, Grey);
             if Done (D) then
                Glow (Cr, X, Y, 26.0, Alpha (Ornament (Gn), 0.4));
                Circle (Cr, X, Y, 14.0, Ornament (Gn));
@@ -1224,7 +1249,7 @@ package body Game is
       --  badges
       Text (Cr, "BADGES", 640.0, 108.0, 15.0, Ice, Center);
       for B in Badge loop
-         Y := 126.0 + Float (Badge'Pos (B)) * 26.5;
+         Y := 124.0 + Float (Badge'Pos (B)) * 25.0;
          if Has (B) then
             Got := Got + 1;
             Circle (Cr, 520.0, Y, 10.0, Gold);
@@ -1352,7 +1377,7 @@ package body Game is
       Text_Outlined (Cr, "Frostbite is beaten and Santa's sleigh flies again!",
                      400.0, 380.0, 18.0, White);
       for Gn in Genre loop
-         Genre_Icon (Cr, Gn, 85.0 + Float (Genre'Pos (Gn)) * 90.0,
+         Genre_Icon (Cr, Gn, 40.0 + Float (Genre'Pos (Gn)) * 90.0,
                      430.0 + Sin (T * 3.0 + Float (Genre'Pos (Gn))) * 5.0, 40.0);
       end loop;
       Text_Outlined (Cr, "DOORS " & Img (Done_Count) & "/24     STARS " & Img (Star_Total)
