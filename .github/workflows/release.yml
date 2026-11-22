@@ -1,0 +1,43 @@
+# Builds the Linux release tarball. Pushing a tag like v1.0.0 publishes it
+# as a GitHub release; running the workflow by hand (Actions tab) just
+# keeps the tarball as a downloadable build artifact.
+name: Build and release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Ubuntu 22.04 matches the GNAT 10 / GtkAda 21 toolchain the game is
+    # developed with; the result runs on 22.04 and newer distributions.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install the Ada toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnat gprbuild libgtkada20-dev libpulse-dev
+
+      - name: Build the release tarball
+        run: make dist
+
+      - name: Keep the tarball as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xmas-arcade-linux-x86_64
+          path: dist/*.tar.gz
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz
+          generate_release_notes: true

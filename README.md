@@ -98,10 +98,26 @@ Stage tuning lives at the top of each `src/stage_*.adb` (per-level tables
 such as goals, time limits and speeds) and in the difficulty factors in
 `src/session.ads`.
 
+## Download and play
+
+Grab the latest `xmas-arcade-...-linux-x86_64.tar.gz` from the
+[Releases](../../releases) page. It runs on 64-bit Linux with GTK 3 and
+PulseAudio/PipeWire (Ubuntu 22.04 / Linux Mint 21 / Debian 12 or newer and
+similar); the Ada runtime libraries it needs are included.
+
+```sh
+tar xzf xmas-arcade-*-linux-x86_64.tar.gz
+cd xmas-arcade-*-linux-x86_64
+./xmas-arcade            # play right away
+./install.sh             # or install it into your applications menu
+./install.sh --uninstall
+```
+
 ## Build, run & install
 
-Requires GNAT, GtkAda and the PulseAudio client library
-(on Debian/Ubuntu: `gnat gprbuild libgtkada-dev libpulse-dev`).
+Requires GNAT, GtkAda and the PulseAudio client library. On Ubuntu 22.04 /
+Linux Mint 21: `sudo apt install gnat gprbuild libgtkada20-dev libpulse-dev`
+(on other distributions the GtkAda package may be called `libgtkada-dev`).
 
 ```sh
 make                # build bin/xmas_arcade
@@ -109,6 +125,10 @@ make                # build bin/xmas_arcade
 make install        # install for your user, with an applications-menu entry
 make uninstall
 ```
+
+`make dist` builds the same release tarball as the download (in `dist/`),
+and `make reset` deletes your own saved progress, high score and settings -
+handy for seeing the game exactly as a new player will.
 
 `make install` puts the game in `~/.local/bin`, a menu entry in
 `~/.local/share/applications` and an icon (drawn by the game itself with
@@ -199,3 +219,24 @@ src/
 
 The game renders into a fixed 800×600 logical canvas that is scaled to fit
 the window, so you can resize the window or go full screen freely.
+
+## Releases
+
+Pushing a version tag builds the Linux tarball on GitHub Actions
+(`.github/workflows/release.yml`, Ubuntu 22.04) and attaches it to a new
+GitHub release:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+## License
+
+Save Christmas! is released under the [MIT License](LICENSE). The release
+tarball also bundles the GNAT runtime and GtkAda libraries, which are GPL v3
+with the GCC Runtime Library Exception (see `dist-files/THIRD-PARTY.txt`).
+
+All music is the game's own chiptune arrangements of public domain carols,
+all graphics are drawn in code, and Krampus comes from Alpine folklore.
+

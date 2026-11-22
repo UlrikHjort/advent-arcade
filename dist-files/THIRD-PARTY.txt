@@ -1,0 +1,20 @@
+Save Christmas! is MIT licensed (see LICENSE).
+
+This release bundles, in ./lib, shared libraries from the GNAT Ada
+compiler and GtkAda, taken from the Ubuntu 22.04 packages:
+
+  libgnat-10.so, libgnarl-10.so   GNAT runtime (GPL v3 with the GCC Runtime
+                                  Library Exception)
+  libgtkada.so.20                 GtkAda 21 (GPL v3 with the GCC Runtime
+                                  Library Exception)
+
+The runtime library exception allows them to be distributed together with
+programs under any license. Their sources are available from
+https://packages.ubuntu.com (packages gcc-10 and libgtkada) and
+https://github.com/AdaCore/gtkada.
+
+The game also needs GTK 3 and the PulseAudio client library (also served
+by PipeWire), which are part of practically every Linux desktop.
+
+All music consists of the game's own chiptune arrangements of public
+domain Christmas carols. Krampus is a figure from Alpine folklore.
