@@ -31,10 +31,12 @@ package body Input is
          K := K_Up;
       elsif V = GDK_Down or else V = Ch ('s') or else V = Ch ('S') then
          K := K_Down;
-      elsif V = GDK_space or else V = Ch ('z') or else V = Ch ('Z')
-        or else V = Ch ('x') or else V = Ch ('X')
-      then
+      elsif V = GDK_space or else V = Ch ('z') or else V = Ch ('Z') then
          K := K_Action;
+      elsif V = Ch ('x') or else V = Ch ('X') or else V = Ch ('c') or else V = Ch ('C')
+        or else V = GDK_Control_L or else V = GDK_Control_R
+      then
+         K := K_Fire;
       elsif V = GDK_Return or else V = GDK_KP_Enter then
          K := K_Start;
       elsif V = Ch ('p') or else V = Ch ('P') then
@@ -101,8 +103,13 @@ package body Input is
       end if;
    end Release;
 
-   function Held (K : Key) return Boolean is (Down (K) or else Pad_Down (K));
-   function Pressed (K : Key) return Boolean is (Latch (K));
+   function Held_Exact (K : Key) return Boolean is (Down (K) or else Pad_Down (K));
+   function Pressed_Exact (K : Key) return Boolean is (Latch (K));
+
+   function Held (K : Key) return Boolean is
+     (Held_Exact (K) or else (K = K_Action and then Held_Exact (K_Fire)));
+   function Pressed (K : Key) return Boolean is
+     (Latch (K) or else (K = K_Action and then Latch (K_Fire)));
    function Typed return String is (Text_Buf (1 .. Text_Len));
 
    ---------------------------------------------------------------------
@@ -253,7 +260,8 @@ package body Input is
       begin
          if Kind = 1 then          --  button
             case Ev.Number is
-               when 0 .. 3 => Pad.Set (K_Action, Base + Buttons, V /= 0);
+               when 0 | 3  => Pad.Set (K_Action, Base + Buttons, V /= 0);
+               when 1 | 2  => Pad.Set (K_Fire, Base + Buttons, V /= 0);
                when 6      => Pad.Set (K_Escape, Base + Buttons, V /= 0);
                when 7      =>
                   Pad.Set (K_Start, Base + Buttons, V /= 0);

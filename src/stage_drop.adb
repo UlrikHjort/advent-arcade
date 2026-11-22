@@ -45,6 +45,14 @@ package body Stage_Drop is
    end record;
    Hazards : array (1 .. 16) of Hazard;
 
+   type Shot is record
+      Active : Boolean := False;
+      X, Y   : Float := 0.0;   --  world coordinates
+      Life   : Float := 0.0;
+   end record;
+   Shots : array (1 .. 12) of Shot;
+   Shot_Speed : constant Float := 560.0;   --  relative to the sleigh
+
    Box_Colors : constant array (0 .. 3) of Color :=
      (Red, Green, Rgb (0.2, 0.4, 0.9), Rgb (0.7, 0.2, 0.8));
 
@@ -60,6 +68,7 @@ package body Stage_Drop is
    Next_House : Float := 0.0;
    Next_Haz   : Float := 0.0;
    Drop_T     : Float := 0.0;
+   Fire_T     : Float := 0.0;
    Invuln     : Float := 0.0;
    Timer      : Float := 0.0;
    T          : Float := 0.0;
@@ -130,6 +139,9 @@ package body Stage_Drop is
       end loop;
       for Hz of Hazards loop
          Hz.Active := False;
+      end loop;
+      for S of Shots loop
+         S.Active := False;
       end loop;
       Got := 0;
       Cam := 0.0;
@@ -217,8 +229,48 @@ package body Stage_Drop is
       Cam := Cam + Speed * Dt;
 
       --  drop a present from the sack
+      --  fire candy canes forward (hold for auto-fire)
+      Fire_T := Fire_T - Dt;
+      if Held_Exact (K_Fire) and then Fire_T <= 0.0 then
+         for S of Shots loop
+            if not S.Active then
+               S := (True, Cam + SX + 118.0, SY - 6.0, 0.0);
+               Fire_T := 0.22;
+               Sound.Play (Sound.Shoot);
+               exit;
+            end if;
+         end loop;
+      end if;
+      for S of Shots loop
+         if S.Active then
+            S.X := S.X + (Speed + Shot_Speed) * Dt;
+            S.Life := S.Life + Dt;
+            if S.X > Cam + 840.0 or else S.Life > 1.5 then
+               S.Active := False;
+            else
+               for Hz of Hazards loop
+                  if Hz.Active
+                    and then abs (Hz.X - S.X) < (if Hz.Kind = Balloon then 22.0 else 18.0)
+                    and then abs (Hz.Y - S.Y) < (if Hz.Kind = Balloon then 24.0 else 16.0)
+                  then
+                     Hz.Active := False;
+                     S.Active := False;
+                     Add_Score ((if Hz.Kind = Balloon then 100 else 150));
+                     Effects.Popup (Hz.X, Hz.Y - 20.0,
+                                    (if Hz.Kind = Balloon then "+100" else "+150"));
+                     Effects.Burst (Hz.X, Hz.Y,
+                                    (if Hz.Kind = Balloon then Rgb (0.3, 0.7, 0.3) else Ice),
+                                    22, 200.0, 150.0);
+                     Sound.Play (Sound.Explode);
+                     exit;
+                  end if;
+               end loop;
+            end if;
+         end if;
+      end loop;
+
       Drop_T := Drop_T - Dt;
-      if Pressed (K_Action) and then Drop_T <= 0.0 then
+      if Pressed_Exact (K_Action) and then Drop_T <= 0.0 then
          for G of Gifts loop
             if not G.Active then
                G := (True, Cam + SX - 8.0, SY + 6.0, Speed, 0.0, Col_Next mod 4);
@@ -443,6 +495,16 @@ package body Stage_Drop is
       for G of Gifts loop
          if G.Active then
             Present (Cr, G.X - Cam, G.Y, 16.0, Box_Colors (G.Col), Gold);
+         end if;
+      end loop;
+
+      for S of Shots loop
+         if S.Active then
+            X := S.X - Cam;
+            Glow (Cr, X, S.Y, 10.0, Rgb (1.0, 0.6, 0.6, 0.5));
+            Line (Cr, X - 9.0, S.Y, X + 9.0, S.Y, 5.0, White);
+            Line (Cr, X - 5.0, S.Y - 2.0, X - 2.0, S.Y + 2.0, 2.0, Red);
+            Line (Cr, X + 1.0, S.Y - 2.0, X + 4.0, S.Y + 2.0, 2.0, Red);
          end if;
       end loop;
 
