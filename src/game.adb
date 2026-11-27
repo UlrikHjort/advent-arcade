@@ -1422,71 +1422,134 @@ package body Game is
       Text (Cr, "N clear day   K lose a life", 18.0, 580.0, 12.0, Ice);
    end Draw_Debug;
 
+   --  The GitHub social preview, laid out like an arcade game cover:
+   --  a leaping Santa against a sunburst, Frostbite hurling snowballs,
+   --  the rest of the cast charging in, and a tilted title.
    procedure Draw_Preview (Cr : Ctx) is
-      W : constant Float := 1280.0;
-      H : constant Float := 640.0;
-      --  the first day of each game, in calendar order
-      First_Days : constant array (1 .. 9) of Day_Num := (1, 2, 3, 4, 5, 6, 7, 8, 9);
-      Dx, Dy : Float;
+      W  : constant Float := 1280.0;
+      H  : constant Float := 640.0;
+      Cx : constant Float := 470.0;   --  centre of the sunburst
+      Cy : constant Float := 470.0;
+      A  : Float;
+
+      procedure Snowball (X, Y, R : Float) is
+      begin
+         --  motion streaks back toward Frostbite
+         for K in 1 .. 3 loop
+            Line (Cr, X + R * 0.6, Y - R * 0.3 + Float (K - 2) * R * 0.5,
+                  X + R * 3.2, Y - R * 1.4 + Float (K - 2) * R * 0.5,
+                  R * 0.35, Rgb (0.85, 0.93, 1.0, 0.35));
+         end loop;
+         Glow (Cr, X, Y, R * 2.0, Rgb (0.7, 0.9, 1.0, 0.35));
+         Circle (Cr, X, Y, R, Snow);
+         Circle (Cr, X + R * 0.3, Y + R * 0.3, R * 0.55, Rgb (0.78, 0.85, 0.96));
+      end Snowball;
+
+      procedure Cane_Shot (X, Y, Rot : Float) is
+      begin
+         Glow (Cr, X, Y, 22.0, Rgb (1.0, 0.6, 0.6, 0.5));
+         Candy_Cane (Cr, X, Y, 34.0, Rot);
+      end Cane_Shot;
+
+      procedure Sparkle (X, Y, R : Float) is
+      begin
+         Star (Cr, X, Y, R, R * 0.25, 4, 0.0, Rgb (1.0, 1.0, 0.9));
+         Glow (Cr, X, Y, R * 1.4, Rgb (1.0, 0.95, 0.6, 0.4));
+      end Sparkle;
    begin
-      --  night sky with stars, a soft aurora and the moon
-      V_Gradient (Cr, 0.0, 0.0, W, H, Rgb (0.02, 0.03, 0.12), Rgb (0.18, 0.1, 0.32));
-      for I in 1 .. 160 loop
-         Circle (Cr, Float ((I * 137) mod 1280), Float ((I * 71) mod 420) + 4.0,
-                 0.8 + Float (I mod 3) * 0.5, Alpha (White, 0.35 + 0.2 * Float (I mod 4)));
+      --  deep night sky with a sunburst behind the hero
+      V_Gradient (Cr, 0.0, 0.0, W, H, Rgb (0.05, 0.02, 0.18), Rgb (0.3, 0.08, 0.3));
+      for K in 0 .. 23 loop
+         A := Float (K) * 2.0 * 3.14159 / 24.0;
+         if K mod 2 = 0 then
+            Triangle (Cr, Cx, Cy,
+                      Cx + 1500.0 * Cos (A), Cy + 1500.0 * Sin (A),
+                      Cx + 1500.0 * Cos (A + 0.13), Cy + 1500.0 * Sin (A + 0.13),
+                      Rgb (0.55, 0.3, 0.85, 0.16));
+         end if;
       end loop;
-      for K in 0 .. 64 loop
-         Glow (Cr, Float (K) * 20.0, 120.0 + 40.0 * Sin (Float (K) * 0.21), 60.0,
-               Rgb (0.3, 1.0, 0.6, 0.06));
-      end loop;
-      Moon (Cr, 1185.0, 78.0, 46.0);
-      Sleigh_Side (Cr, 110.0, 46.0, 0.6, 0.6);
-
-      --  title
-      Text_Outlined (Cr, "SAVE CHRISTMAS!", W / 2.0, 172.0, 92.0, Red, Center, White);
-      Text_Outlined (Cr, "An arcade advent calendar written in Ada", W / 2.0, 222.0,
-                     34.0, Gold);
-      Text_Outlined (Cr, "24 doors  -  9 games  -  a new door every day in December",
-                     W / 2.0, 260.0, 24.0, White);
-
-      --  a row of opened advent doors, one per game
-      for I in First_Days'Range loop
-         Dx := 72.0 + Float (I - 1) * 128.0;
-         Dy := 290.0;
-         Round_Rect (Cr, Dx, Dy, 112.0, 112.0, 12.0, Rgb (0.1, 0.08, 0.2));
-         Glow (Cr, Dx + 56.0, Dy + 58.0, 52.0, Rgb (1.0, 0.85, 0.4, 0.3));
-         Genre_Icon (Cr, Genre_Of (First_Days (I)), Dx + 56.0, Dy + 62.0, 46.0);
-         --  the door swung open on its left hinge
-         Triangle (Cr, Dx, Dy, Dx + 16.0, Dy + 9.0, Dx, Dy + 112.0,
-                   (if I mod 2 = 0 then Rgb (0.1, 0.45, 0.22) else Rgb (0.7, 0.12, 0.14)));
-         Triangle (Cr, Dx + 16.0, Dy + 9.0, Dx + 16.0, Dy + 103.0, Dx, Dy + 112.0,
-                   (if I mod 2 = 0 then Rgb (0.1, 0.45, 0.22) else Rgb (0.7, 0.12, 0.14)));
-         Text (Cr, Img (First_Days (I)), Dx + 24.0, Dy + 24.0, 18.0, Gold);
-         Star_Row (Cr, Dx + 84.0, Dy + 17.0, 6.0, 3);
-         Round_Rect (Cr, Dx - 3.0, Dy - 3.0, 118.0, 3.0, 1.5, Gold);
-         Round_Rect (Cr, Dx - 3.0, Dy + 112.0, 118.0, 3.0, 1.5, Gold);
+      Glow (Cr, Cx, Cy, 380.0, Rgb (1.0, 0.75, 0.4, 0.35));
+      for I in 1 .. 120 loop
+         Circle (Cr, Float ((I * 137) mod 1280), Float ((I * 71) mod 400),
+                 0.8 + Float (I mod 3) * 0.6, Alpha (White, 0.3 + 0.15 * Float (I mod 4)));
       end loop;
 
-      --  snowy hills with the whole cast
-      Ellipse (Cr, 260.0, 700.0, 520.0, 190.0, Rgb (0.82, 0.88, 0.98));
-      Ellipse (Cr, 1020.0, 710.0, 560.0, 200.0, Snow);
-      Tree (Cr, 36.0, 640.0, 150.0, True, 0.3);
-      Tree (Cr, 1248.0, 640.0, 150.0, True, 0.8);
-      Push (Cr, 150.0, 612.0, 0.0, 1.9, 1.9);
-      Santa (Cr, 0.0, 0.0, 1, 0.8, False);
+      --  moon with Santa's sleigh crossing it
+      Moon (Cr, 1190.0, 78.0, 52.0);
+      Push (Cr, 1060.0, 62.0, -0.12, 1.0, 1.0);
+      Sleigh_Side (Cr, 0.0, 0.0, 0.5, 0.8);
       Pop (Cr);
-      Elf (Cr, 250.0, 612.0, 1.7, 1, 0.0, True);
-      Present (Cr, 330.0, 596.0, 30.0, Red, Gold);
-      Present (Cr, 362.0, 600.0, 24.0, Rgb (0.2, 0.4, 0.9), Gold);
-      Present (Cr, 346.0, 574.0, 20.0, Green, Red);
-      Snowman (Cr, 1165.0, 618.0, 1.6, 0.6);
-      Krampus (Cr, 1060.0, 614.0, 1.05, 0.5, True);
-      Grumble (Cr, 950.0, 612.0, 1.2, 0.5, False);
-      Frostbite (Cr, 840.0, 556.0, 0.62, 0.0, False);
-      Round_Rect (Cr, 392.0, 572.0, 370.0, 40.0, 20.0, Rgb (0.05, 0.08, 0.25, 0.85));
-      Text (Cr, "Ada + GtkAda + Cairo  -  MIT", 577.0, 599.0, 20.0, Rgb (0.85, 0.9, 1.0),
-            Center);
-      Effects.Snow_Draw (Cr, 0.5);
+
+      --  Frostbite looming on the right, with an icy aura
+      Glow (Cr, 1000.0, 250.0, 260.0, Rgb (0.4, 0.75, 1.0, 0.35));
+      Frostbite (Cr, 1000.0, 250.0, 1.75, 0.0, False);
+
+      --  flying enemies
+      Goblin_Drone (Cr, 585.0, 52.0, 22.0, 0.2, False);
+      Goblin_Drone (Cr, 905.0, 58.0, 17.0, 0.9, False);
+      Ice_Mine (Cr, 815.0, 420.0, 20.0, 0.4, False);
+      Frost_Sprite (Cr, 1220.0, 330.0, 26.0, Rgb (0.78, 0.58, 1.0), -1.0, 0.4, 0.3);
+
+      --  the snowball barrage and Santa's candy canes flying back
+      Snowball (835.0, 355.0, 22.0);
+      Snowball (735.0, 405.0, 17.0);
+      Snowball (640.0, 300.0, 14.0);
+      Cane_Shot (575.0, 355.0, 0.9);
+      Cane_Shot (655.0, 470.0, 1.1);
+
+      --  snowy ground
+      Ellipse (Cr, 300.0, 700.0, 560.0, 120.0, Rgb (0.85, 0.9, 1.0));
+      Ellipse (Cr, 1050.0, 705.0, 520.0, 120.0, Snow);
+      Rect (Cr, 0.0, 625.0, W, 15.0, Snow);
+      Tree (Cr, 1245.0, 640.0, 170.0, True, 0.2);
+
+      --  the villains charging in from the right
+      Krampus (Cr, 1140.0, 612.0, 1.75, 0.4, True);
+      Grumble (Cr, 950.0, 615.0, 1.55, 0.2, True);
+
+      --  the heroes: the elf hopping with a present, and Santa mid-leap
+      for K in 1 .. 4 loop
+         Line (Cr, 210.0 - Float (K) * 26.0, 470.0 + Float (K) * 22.0,
+               110.0 - Float (K) * 26.0, 540.0 + Float (K) * 22.0, 4.0,
+               Rgb (1.0, 1.0, 1.0, 0.25));
+      end loop;
+      Elf (Cr, 170.0, 600.0, 3.0, 1, 0.5, True);
+      for K in 1 .. 5 loop
+         Line (Cr, 330.0 - Float (K) * 22.0, 420.0 + Float (K) * 26.0,
+               250.0 - Float (K) * 22.0, 470.0 + Float (K) * 26.0, 5.0,
+               Rgb (1.0, 0.95, 0.8, 0.3));
+      end loop;
+      Push (Cr, 440.0, 600.0, 0.14, 3.6, 3.6);
+      Santa (Cr, 0.0, 0.0, 1, 0.0, True);
+      Pop (Cr);
+      Sparkle (575.0, 255.0, 16.0);
+      Sparkle (330.0, 330.0, 12.0);
+      Sparkle (900.0, 470.0, 14.0);
+      Sparkle (120.0, 300.0, 10.0);
+
+      --  a gold "24 doors / 9 games" sticker
+      Push (Cr, 700.0, 548.0, -0.18);
+      Star (Cr, 0.0, 0.0, 78.0, 64.0, 18, 0.0, Rgb (0.75, 0.5, 0.05));
+      Star (Cr, 0.0, 0.0, 72.0, 59.0, 18, 0.0, Gold);
+      Text (Cr, "24 DOORS", 0.0, -6.0, 22.0, Dark_Red, Center);
+      Text (Cr, "9 GAMES", 0.0, 22.0, 22.0, Dark_Red, Center);
+      Pop (Cr);
+
+      --  the tilted title with a chunky drop shadow
+      Push (Cr, 70.0, 0.0, -0.06);
+      Text (Cr, "SAVE", 46.0, 138.0, 112.0, Rgb (0.1, 0.0, 0.15, 0.7));
+      Text (Cr, "CHRISTMAS!", 46.0, 248.0, 112.0, Rgb (0.1, 0.0, 0.15, 0.7));
+      Text_Outlined (Cr, "SAVE", 38.0, 130.0, 112.0, Red, Left, White);
+      Text_Outlined (Cr, "CHRISTMAS!", 38.0, 240.0, 112.0, Red, Left, White);
+      Text_Outlined (Cr, "THE ARCADE ADVENT CALENDAR  -  WRITTEN IN ADA", 44.0, 286.0, 24.0,
+                     Gold, Left, Rgb (0.2, 0.05, 0.1));
+      Pop (Cr);
+
+      --  falling snow across the whole cover
+      for I in 1 .. 90 loop
+         Circle (Cr, Float ((I * 197) mod 1280), Float ((I * 113) mod 640),
+                 1.2 + Float (I mod 4) * 0.7, Alpha (White, 0.75));
+      end loop;
    end Draw_Preview;
 
    procedure Draw (Cr : Ctx) is
