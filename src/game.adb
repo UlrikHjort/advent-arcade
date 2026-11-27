@@ -417,6 +417,16 @@ package body Game is
 
    function Quit_Requested return Boolean is (Quit);
 
+   procedure Focus_Lost is
+   begin
+      if Phase = Playing then
+         Phase := Paused;
+         Opt_Row := 0;
+      elsif Phase = Dying then
+         Want_Pause := True;
+      end if;
+   end Focus_Lost;
+
    function Go return Boolean is
      (Pressed (K_Start) or else Pressed (K_Action));
 

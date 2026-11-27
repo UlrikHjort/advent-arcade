@@ -81,6 +81,7 @@ package body App is
       pragma Unreferenced (Self, Event);
    begin
       Input.Clear;
+      Game.Focus_Lost;   --  e.g. Alt+Tab mid-game: pause instead of losing a life
       return False;
    end On_Focus_Out;
 

@@ -32,8 +32,8 @@ rolls snowballs down its sloping branches - each with his own trick:
 **Frostbite** (day 4) rolls plain snowballs; **Grumble** the grumpy holly
 troll (day 11) throws bouncing snowballs, so jumps must be timed; and
 **Krampus** from Alpine folklore (day 18) rolls big snowballs, often two at
-a time, that take the ladders much more often. They grow as they roll, sometimes
-take a ladder down, and melt in the fireplace at the bottom. Jump over them
+a time, that take the ladders much more often. All snowballs grow as they
+roll, sometimes take a ladder down, and melt in the fireplace at the bottom. Jump over them
 (+100), collect the ornaments, grab a candy-cane hammer to smash snowballs
 for a while (no climbing or jumping meanwhile), and put the star on top of
 the tree. A bonus counter ticks down while you climb. Later days have more
@@ -72,7 +72,7 @@ Every door can earn up to **3 stars**: one for clearing it, one for not
 losing a life, and one for the stage's own challenge (collect every
 present, catch 4 frost sprites, beat Frostbite within 45 seconds, ...).
 Replay a door any time to improve its stars and best score. Press **T** on
-the calendar for the **trophy shelf** with your ornaments and 14 badges.
+the calendar for the **trophy shelf** with your ornaments and 17 badges.
 Every cleared door also reveals a Christmas joke.
 
 An extra life is awarded every 30,000 points. Progress for all players is
