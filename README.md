@@ -230,8 +230,14 @@ the window, so you can resize the window or go full screen freely.
 ## Releases
 
 Pushing a version tag builds the Linux tarball on GitHub Actions
-(`.github/workflows/release.yml`, Ubuntu 22.04) and attaches it to a new
-GitHub release:
+(`.github/workflows/release.yml`, Ubuntu 22.04) and publishes it as a
+GitHub release, with `RELEASE_NOTES.md` as the description. To make a new
+release:
+
+1. set the version in `src/version.ads` (shown on the title screen),
+2. update `RELEASE_NOTES.md`,
+3. commit, then tag and push - the tag must match the version, or the
+   workflow refuses to publish:
 
 ```sh
 git tag v1.0.0

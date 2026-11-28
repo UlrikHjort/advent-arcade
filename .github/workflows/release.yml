@@ -26,6 +26,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gnat gprbuild libgtkada20-dev libpulse-dev
 
+      - name: Check that the tag matches the game's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          code_version="v$(sed -n 's/.*Version : constant String := "\(.*\)";.*/\1/p' src/version.ads)"
+          echo "tag ${GITHUB_REF_NAME}, src/version.ads ${code_version}"
+          test "${GITHUB_REF_NAME}" = "${code_version}"
+
       - name: Build the release tarball
         run: make dist
 
@@ -40,4 +47,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.tar.gz
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md

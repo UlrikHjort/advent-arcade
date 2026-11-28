@@ -16,6 +16,7 @@ with Stage_Maze;
 with Stage_Ice;
 with Stage_Sky;
 with Sound;
+with Version;
 
 package body Game is
 
@@ -937,6 +938,7 @@ package body Game is
       end if;
       Text_Outlined (Cr, "O options     M sound on/off     F11 fullscreen     ESC quits",
                      400.0, 585.0, 13.0, Rgb (0.8, 0.85, 1.0));
+      Text (Cr, "v" & Version.Version, 790.0, 594.0, 11.0, Rgb (0.35, 0.4, 0.6), Right);
    end Draw_Title;
 
    procedure Draw_Profiles (Cr : Ctx) is
